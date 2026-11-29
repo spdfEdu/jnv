@@ -281,7 +281,7 @@
     whenGoogle(function () {
       google.accounts.id.initialize({ client_id: CFG.client, callback: function (r) { if (r && r.credential) onCred(r.credential); }, auto_select: false, cancel_on_tap_outside: false, login_hint: hint || undefined }); // hint: open Google on the linked account
       clear(box);
-      google.accounts.id.renderButton(box, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with", width: Math.max(200, Math.min(320, (box.clientWidth || 280) - 8)) }); // fixed width: the button is not cut off after the tap
+      google.accounts.id.renderButton(box, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with" });
     }, onFail);
   }
 

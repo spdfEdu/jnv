@@ -186,7 +186,8 @@ h2.naming{font-weight:500;margin:0;padding:0;color:var(--jb-text)}
 .gs-box[hidden]{display:none}
 .gs-t{margin:0 0 10px;font-size:14px;color:var(--jb-muted);overflow-wrap:anywhere}
 .gs-t b{color:var(--jb-text)}
-.gs-btn{display:flex;justify-content:center;min-height:44px}
+.gs-btn{display:flex;justify-content:center;min-height:44px;color-scheme:light}
+.gs-btn iframe{color-scheme:light;max-width:100%} /* light: stops the white box Google draws on a dark page */
 .gs-err{margin:10px 0 0;padding:8px 10px;border-left:4px solid #d64545;border-radius:8px;background:var(--jb-surface);font-size:13px;color:var(--jb-text)}
 .hero-me{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 .me-on{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#4cc38a}

@@ -904,6 +904,7 @@ function jnvSignIn(btn) {
           }).catch(function() { err.textContent = "Could not check the sign-in. Please try again."; err.hidden = false; });
       }
     });
-    google.accounts.id.renderButton(box.querySelector(".gs-btn"), { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with" });
+    var gb = box.querySelector(".gs-btn");
+    google.accounts.id.renderButton(gb, { theme: "filled_blue", size: "large", shape: "pill", text: "signin_with", width: Math.max(200, Math.min(320, (gb.clientWidth || 280) - 8)) });
   });
 }

@@ -281,7 +281,7 @@
     whenGoogle(function () {
       google.accounts.id.initialize({ client_id: CFG.client, callback: function (r) { if (r && r.credential) onCred(r.credential); }, auto_select: false, cancel_on_tap_outside: false, login_hint: hint || undefined }); // hint: open Google on the linked account
       clear(box);
-      google.accounts.id.renderButton(box, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with" });
+      google.accounts.id.renderButton(box, { theme: "filled_blue", size: "large", shape: "pill", text: "continue_with", width: Math.max(200, Math.min(320, (box.clientWidth || 280) - 8)) }); // fixed width: the button is not cut off after the tap
     }, onFail);
   }
 
@@ -644,7 +644,8 @@
     ".jnv-ps-reg{border-color:#d64545;background:#d64545;color:#fff}",
     ".jnv-ps-or{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--jb-line,#D5E0EF);font-size:14px;color:var(--jb-muted,#56667F)}",
     ".jnv-ps-back{display:inline-flex;align-items:center;min-height:44px;margin:0 0 6px;padding:0 2px;border:0;background:none;color:var(--jb-accent,#1B6BB8);font:inherit;font-weight:600;cursor:pointer}",
-    ".jnv-ps-gbtn{display:flex;justify-content:center;min-height:44px;margin:8px 0}",
+    ".jnv-ps-gbtn{display:flex;justify-content:center;min-height:44px;margin:8px 0;color-scheme:light}",
+    ".jnv-ps-gbtn iframe{color-scheme:light;max-width:100%}",
     "@media (prefers-reduced-motion: reduce){.jnv-au-ov{animation:none}.jnv-au-chip,.jnv-ps-item,.jnv-au-btn{transition:none}}"
   ].join("\n");
   function addStyle() {

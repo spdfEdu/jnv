@@ -123,3 +123,15 @@
 .w-toast.w-bad { background: #5a1d17; color: #ffd9d4; }
 .w-toast a { color: #8ab4ff; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .w-toast { transition: none; } }
+
+/* tap the flow line to collapse; grays (name and Reply stay bright) */
+.w-g.w-lh { border: 0; background: none; width: 28px; bottom: 0; padding: 0; pointer-events: auto; cursor: pointer; }
+.w-lh::before { content: ""; position: absolute; left: 13px; top: 0; bottom: 0; border-left: 2px solid var(--w-line); }
+.w-lh:hover::before { border-left-color: var(--w-muted); }
+.w-exp { color: #7d888c; font-weight: 500; font-size: 13px; }
+.jnv-wall .w-time, .jnv-wall .w-bt, .jnv-wall .w-dot, .jnv-wall .w-admin, .jnv-wall .w-modc, .jnv-wall .w-opc { color: #7d888c; }
+.jnv-wall .w-admin, .jnv-wall .w-modc, .jnv-wall .w-opc { font-weight: 600; }
+.jnv-wall .w-acts, .jnv-wall .w-pill, .jnv-wall .w-vote, .jnv-wall .w-vb, .jnv-wall .w-acts .w-ib { color: #7d888c; }
+.jnv-wall .w-pill.w-rp { color: var(--w-text); }
+.jnv-wall .w-up .w-sc, .jnv-wall .w-up .w-vb:first-child { color: var(--w-up); }
+.jnv-wall .w-dn .w-sc, .jnv-wall .w-dn .w-vb:last-child { color: var(--w-dn); }

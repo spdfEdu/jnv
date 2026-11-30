@@ -436,11 +436,12 @@
       });
       return box;
     }
-    function guides(row, g) { // reddit style flow lines: ancestor lines, an elbow into this reply, and a line down to its own replies
+    function guides(row, g, tap) { // reddit style flow lines: ancestor lines, an elbow into this reply, and a line down to its own replies
       function put(cls, col, css) { row.appendChild(h("span", { class: "w-g " + cls, style: "left:" + (col * IND + IND / 2 - 1) + "px;" + (css || "") })); }
       g.cols.forEach(function (on, c) { if (on) put("w-gv", c); });
       if (g.vd > 0) { put("w-ge", g.vd - 1, "width:" + (IND / 2 + 1) + "px;height:" + (PAD + AV / 2) + "px;"); if (g.later) put("w-gv", g.vd - 1); }
-      if (g.kid) put("w-gs", g.vd, "top:" + (PAD + AV + 2) + "px;");
+      if (g.kid && tap) row.appendChild(h("button", { class: "w-g w-lh", type: "button", "aria-label": "Collapse thread", style: "left:" + (g.vd * IND) + "px;top:" + (PAD + AV + 2) + "px;", onclick: tap }));
+      else if (g.kid) put("w-gs", g.vd, "top:" + (PAD + AV + 2) + "px;");
     }
     function deepLink(r, g) {
       var row = h("div", { class: "w-rep", style: "padding-left:" + (g.vd * IND) + "px" });
@@ -450,12 +451,13 @@
     }
     function replyRow(r, g) {
       var row = h("div", { class: "w-rep", style: "padding-left:" + (g.vd * IND) + "px" });
-      guides(row, g);
       var inner = h("div", { class: "w-repin" });
       var collapsed = !!st.collapsed[r.id];
-      var tog = h("button", { class: "w-ib w-tg", type: "button", "aria-label": collapsed ? "Expand" : "Collapse", onclick: function () { st.collapsed[r.id] = !collapsed; draw(window.scrollY); } }, svg(collapsed ? ICON.plus : ICON.minus, 18));
+      var flip = function () { st.collapsed[r.id] = !collapsed; draw(window.scrollY); };
+      var tog = h("button", { class: "w-link w-more w-exp", type: "button", text: "Show comment", onclick: flip });
+      guides(row, g, collapsed ? null : flip);
       if (r.state === "deleted" || r.state === "review") {
-        add(inner, h("div", { class: "w-top w-gone" }, h("span", { class: "w-muted", text: r.state === "deleted" ? "[deleted]" : "Comment under review" })), h("div", { class: "w-acts" }, tog));
+        add(inner, h("div", { class: "w-top w-gone" }, h("span", { class: "w-muted", text: r.state === "deleted" ? "[deleted]" : "Comment under review" })));
         row.appendChild(inner); return row;
       }
       var m = itemMenu(r, "reply", {
@@ -464,12 +466,12 @@
         refresh: reloadKeep
       });
       add(inner, h("div", { class: "w-top" }, authorLine(r.author, r.created_at, r.edited, r.op ? h("span", { class: "w-chip w-opc", text: "OP" }) : null, AV)));
-      if (collapsed) { add(inner, h("div", { class: "w-acts" }, tog)); row.appendChild(inner); return row; }
+      if (collapsed) { add(inner, h("div", { class: "w-gone" }, tog)); row.appendChild(inner); return row; }
       if (st.edit === r.id && r.canEdit) {
         add(inner, editBox({ body: r.body }, false, function (t, b, fail) { api("/api/wall/replies/" + r.id, { method: "PUT", json: { body: b } }).then(function () { st.edit = null; reloadKeep(); }, function (e) { fail(e.message); }); }, function () { st.edit = null; draw(window.scrollY); }, 500));
       } else add(inner, h("p", { class: "w-body", text: r.body }));
       var slot = h("div", { class: "w-slot" });
-      add(inner, h("div", { class: "w-acts" }, tog, votePill(r, "reply"), data.post.status === "ok" ? h("button", { class: "w-pill", type: "button", onclick: function () {
+      add(inner, h("div", { class: "w-acts" }, votePill(r, "reply"), data.post.status === "ok" ? h("button", { class: "w-pill w-rp", type: "button", onclick: function () {
         if (!allowed()) return;
         if (slot.firstChild) { clear(slot); return; }
         slot.appendChild(replyBox(r.id, function () { toast("Replied."); reloadKeep(); }, function () { clear(slot); }));

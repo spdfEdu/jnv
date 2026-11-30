@@ -24,9 +24,11 @@
 .view-toggle{flex:none;display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--jb-line);border-radius:10px;background:var(--jb-surface);color:var(--jb-accent);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .view-toggle:hover{border-color:var(--jb-accent)}
 .view-toggle svg{display:block}
-.view-toggle .i-list{display:none}
+.view-toggle .i-list,.view-toggle .i-dense{display:none}
 .grid-view .view-toggle .i-grid{display:none}
-.grid-view .view-toggle .i-list{display:block}
+.grid-view .view-toggle .i-dense{display:block}
+.grid-dense .view-toggle .i-dense{display:none}
+.grid-dense .view-toggle .i-list{display:block}
 .tb-filters{display:flex;flex-wrap:wrap;gap:8px}
 .bgpc select,.bgpc button{height:42px;margin:0;padding:0 12px;border:1px solid var(--jb-line);border-radius:10px;background-color:var(--jb-surface);color:var(--jb-text);font:inherit;font-size:15px}
 .bgpc select{flex:1 1 0;min-width:0;padding-right:34px;-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238D9BB5' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:20px}
@@ -56,6 +58,14 @@ h2.naming{font-weight:500;margin:0;padding:0;color:var(--jb-text)}
 .grid-view .coverPP,.grid-view .svgPP{width:88px;height:88px}
 .grid-view .naming{flex:none;height:auto;min-height:38px;align-items:flex-start;justify-content:center;margin-top:8px;padding:0 4px;font-size:15px;line-height:1.25;text-align:center}
 @media (min-width:720px){.grid-view #vessel_box{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* compact grid: 3 tiles per row on mobile, 4 on desktop */
+.grid-dense #vessel_box{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid-dense .vessels{border-radius:12px}
+.grid-dense .nameBox{padding:10px 4px 8px}
+.grid-dense .pp{width:64px;height:64px}
+.grid-dense .coverPP,.grid-dense .svgPP{width:62px;height:62px}
+.grid-dense .naming{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;min-height:0;margin-top:6px;padding:0 2px;font-size:12.5px;line-height:1.25;overflow-wrap:anywhere}
+@media (min-width:720px){.grid-dense #vessel_box{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 /* ---------- profile overlay ---------- */
 
@@ -374,7 +384,7 @@ h2.naming{font-weight:500;margin:0;padding:0;color:var(--jb-text)}
 .card blockquote::before,.card blockquote::after{color:var(--jb-gold)!important;opacity:.85}
 
 /* ---------- hide Blogger post header on year pages ---------- */
-#Blog1 .post-header{display:none}
+#Blog1 .post-header,div.post-footer{display:none}
 
 .hero-ph .coverP{cursor:zoom-in}
 

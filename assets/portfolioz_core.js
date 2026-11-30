@@ -568,8 +568,9 @@ bgInsert.className = "bgpc"
 bgInsert.innerHTML =`
 <div class="tb-top">
   <p id="bgpl">${bgplText}</p>
-  <button type="button" class="view-toggle" id="viewToggle" aria-label="Switch to grid view" aria-pressed="false" title="Grid or list view">
+  <button type="button" class="view-toggle" id="viewToggle" aria-label="Switch to grid view" aria-pressed="false" title="Switch view">
     <svg class="i-grid" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+    <svg class="i-dense" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1.3"/><rect x="9.5" y="3" width="5" height="5" rx="1.3"/><rect x="16" y="3" width="5" height="5" rx="1.3"/><rect x="3" y="9.5" width="5" height="5" rx="1.3"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.3"/><rect x="16" y="9.5" width="5" height="5" rx="1.3"/><rect x="3" y="16" width="5" height="5" rx="1.3"/><rect x="9.5" y="16" width="5" height="5" rx="1.3"/><rect x="16" y="16" width="5" height="5" rx="1.3"/></svg>
     <svg class="i-list" viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="2"/><rect x="3" y="10" width="18" height="4" rx="2"/><rect x="3" y="16" width="18" height="4" rx="2"/></svg>
   </button>
 </div>
@@ -614,21 +615,26 @@ function jnvBirthdays() {
   main.insertBefore(box, bgInsert);
 })();
 
-//list or grid view, remembered per device
+//list, grid or compact grid view, remembered per device
+//  grid  = 2 tiles per row on mobile, 3 on desktop   |   dense = 3 per row on mobile, 4 on desktop
 (function(){
   var btn = document.getElementById("viewToggle");
-  function setView(grid) {
-    main.classList.toggle("grid-view", grid);
-    btn.setAttribute("aria-pressed", grid ? "true" : "false");
-    btn.setAttribute("aria-label", grid ? "Switch to list view" : "Switch to grid view");
+  var next = { grid: "dense", dense: "list", list: "grid" };       // the button cycles through the three views
+  var label = { grid: "Switch to compact grid view", dense: "Switch to list view", list: "Switch to grid view" };
+  var mode = "grid";
+  function setView(m) {
+    mode = m;
+    main.classList.toggle("grid-view", m !== "list");              // both grids share the tile styles
+    main.classList.toggle("grid-dense", m === "dense");            // the compact grid only narrows the tiles
+    btn.setAttribute("aria-pressed", m === "list" ? "false" : "true");
+    btn.setAttribute("aria-label", label[m]);
   }
   var saved = null;
   try { saved = localStorage.getItem("jnv-view"); } catch(e) {}
-  setView(saved !== "list"); // grid unless they chose list before
+  setView(saved === "list" || saved === "dense" ? saved : "grid"); // grid unless they chose another view before
   btn.addEventListener("click", function() {
-    var grid = !main.classList.contains("grid-view");
-    setView(grid);
-    try { localStorage.setItem("jnv-view", grid ? "grid" : "list"); } catch(e) {}
+    setView(next[mode]);
+    try { localStorage.setItem("jnv-view", mode); } catch(e) {}
   });
 })();
 

@@ -156,3 +156,25 @@
 .jnv-wall, .jnv-wall * { -webkit-tap-highlight-color: transparent; }
 .jnv-wall .w-card, .jnv-wall .w-card:hover, .jnv-wall .w-click:hover, .jnv-wall .w-click:active, .jnv-wall .w-click:focus { background: var(--w-card) !important; box-shadow: none !important; outline: none !important; border-color: var(--w-line) !important; }
 .jnv-wall .w-click:focus-visible { border-color: #3a4549 !important; }
+
+/* ===== Comments under a blog post (#jnv-comments): the colours come from the blog theme, so light and dark both match ===== */
+.jnv-wall.jnv-comments {
+  --w-bg: transparent; --w-card: var(--jb-surface2, #16243F); --w-line: var(--jb-line, #24365A); --w-text: var(--jb-text, #E8EEF8);
+  --w-muted: var(--jb-muted, #8D9BB5); --w-pill: var(--jb-surface2, #16243F); --w-blue: var(--jb-accent, #5AAEF0);
+  max-width: none; margin: 28px 0 0; padding: 4px 0 8px; background: transparent; border-radius: 0; border-top: 1px solid var(--jb-line, #24365A);
+}
+.jnv-comments .w-cwrap { padding: 0; }
+.jnv-comments .w-chead { margin: 16px 0 12px; font-size: 18px; line-height: 1.3; font-weight: 700; color: var(--jb-text, #E8EEF8); }
+.jnv-comments .w-in { background: var(--jb-bg, #0B1426); color: var(--jb-text, #E8EEF8); }
+.jnv-comments .w-sel { background: var(--jb-surface2, #16243F); color: var(--jb-text, #E8EEF8); }
+.jnv-comments .w-btn.w-pri { color: #fff; }
+.jnv-comments .w-sort { margin-top: 8px; }
+/* the colours forced for the dark Wall are replaced here by the theme's own (specificity is raised on purpose) */
+.jnv-wall.jnv-comments .w-time, .jnv-wall.jnv-comments .w-l2 *, .jnv-wall.jnv-comments .w-opc, .jnv-wall.jnv-comments .w-modc, .jnv-wall.jnv-comments .w-admin,
+.jnv-wall.jnv-comments .w-bt, .jnv-wall.jnv-comments .w-dot { color: var(--jb-muted, #8D9BB5) !important; }
+.jnv-wall.jnv-comments .w-acts, .jnv-wall.jnv-comments .w-acts *, .jnv-wall.jnv-comments .w-pill, .jnv-wall.jnv-comments .w-vb, .jnv-wall.jnv-comments .w-vote .w-sc { color: var(--jb-muted, #8D9BB5) !important; }
+.jnv-wall.jnv-comments .w-acts .w-vote.w-up .w-sc, .jnv-wall.jnv-comments .w-acts .w-vote.w-up .w-vb:first-child, .jnv-wall.jnv-comments .w-acts .w-vote.w-up .w-vb:first-child * { color: #ff4500 !important; }
+.jnv-wall.jnv-comments .w-acts .w-vote.w-dn .w-sc, .jnv-wall.jnv-comments .w-acts .w-vote.w-dn .w-vb:last-child, .jnv-wall.jnv-comments .w-acts .w-vote.w-dn .w-vb:last-child * { color: #7193ff !important; }
+.jnv-wall.jnv-comments .w-nm, .jnv-wall.jnv-comments .w-nm b { color: var(--jb-text, #E8EEF8); }
+.jnv-wall.jnv-comments .w-link { color: var(--jb-accent, #5AAEF0); }
+.jnv-wall.jnv-comments .w-cbar { color: var(--jb-muted, #8D9BB5); background: transparent; }

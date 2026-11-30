@@ -1,9 +1,15 @@
 /* JNV MSD alumni Wall (reddit style). Needs signin.js (window.JNVAuth) and the Wall actions of the API.
    Views, chosen by the address: (nothing) the feed, #p=<post> one post with its replies, #u=<person> a person's page, #mod moderation.
+   Comments mode: on a blog post the theme has <div id="jnv-comments" data-key=<post id> data-title data-url>; the same replies, votes and moderation
+   are drawn there as the comments of that post (no Wall feed, no post card).
    Everyone can read. Signed-in, approved members post, reply, vote and report. Admins and moderators moderate (the server checks every action). */
 (function () {
   "use strict";
-  var root = document.getElementById("jnv-wall");
+  var root = document.getElementById("jnv-wall"), CM = null; // CM: set when this is the comments area of a blog post
+  if (!root) {
+    root = document.getElementById("jnv-comments");
+    if (root) CM = { key: root.getAttribute("data-key") || "", title: root.getAttribute("data-title") || "", url: root.getAttribute("data-url") || location.href, wall: root.getAttribute("data-wall") || "/p/wall.html" };
+  }
   if (!root) return;
 
   /* ---------- small helpers ---------- */
@@ -64,6 +70,7 @@
   var st = { user: null, me: null, feed: null, scroll: 0, idx: undefined, sort: "best", edit: null, collapsed: {}, deep: {}, view: "" };
   function freshFeed() { return { posts: [], next: null, loading: false, done: false, started: false }; }
   st.feed = freshFeed();
+  function userHref(key) { return (CM ? CM.wall : "") + "#u=" + encodeURIComponent(key); } // a person's page lives on the Wall page
   function loginUrl() { return (Auth && Auth.config && Auth.config.login) || "/p/login.html"; }
   function api(path, opts) { return Auth.api(path, opts); }
   function needSignIn() { toast("Sign in to do that.", false, h("a", { href: loginUrl(), text: "Sign in" })); }
@@ -166,10 +173,10 @@
       a.batch && a.badge ? h("span", { class: "w-dot", text: "\u2022" }) : null,
       a.badge ? h("span", { class: "w-chip" + (a.badge === "Admin" ? " w-admin" : " w-modc"), text: a.badge }) : null) : null;
     return h("div", { class: "w-meta" },
-      h("a", { class: "w-au", href: "#u=" + encodeURIComponent(a.key), onclick: function (e) { e.stopPropagation(); } }, avatar(a, size)),
+      h("a", { class: "w-au", href: userHref(a.key), onclick: function (e) { e.stopPropagation(); } }, avatar(a, size)),
       h("div", { class: "w-id" },
         h("div", { class: "w-l1" },
-          h("a", { class: "w-nm", href: "#u=" + encodeURIComponent(a.key), onclick: function (e) { e.stopPropagation(); } }, h("b", { text: a.name })),
+          h("a", { class: "w-nm", href: userHref(a.key), onclick: function (e) { e.stopPropagation(); } }, h("b", { text: a.name })),
           extra || null, when),
         l2));
   }
@@ -353,15 +360,21 @@
   }
 
   function showPost(id) {
-    var wrap = h("div", { class: "w-wrap" }, topBar("Post", true)), body = h("div", null, h("p", { class: "w-muted w-center", text: "Loading..." }));
-    wrap.appendChild(body); mount(wrap);
+    var cm = id === null ? CM : null; // comments of a blog post: no top bar and no post card
+    var wrap = h("div", { class: cm ? "w-cwrap" : "w-wrap" }, cm ? null : topBar("Post", true)), body = h("div", null, h("p", { class: "w-muted w-center", text: "Loading..." }));
+    wrap.appendChild(body); mount(wrap, !!cm);
     var data = null;
     function load(keep) {
-      api("/api/wall/posts/" + id + "?sort=" + st.sort).then(function (r) { data = r; draw(keep); }, function (e) { clear(body); add(body, h("p", { class: "w-err w-center", text: e.message === "This post is not on the Wall" ? "This post is not on the Wall." : e.message })); });
+      api(cm ? "/api/wall/thread?key=" + encodeURIComponent(cm.key) + "&sort=" + st.sort : "/api/wall/posts/" + id + "?sort=" + st.sort).then(function (r) { data = r; draw(keep); }, function (e) { clear(body); add(body, h("p", { class: "w-err w-center", text: e.message === "This post is not on the Wall" ? "This post is not on the Wall." : e.message })); });
     }
     function reloadKeep() { var y = window.scrollY; load(y); }
     function draw(keepY) {
       var p = data.post; clear(body);
+      if (cm) { // comments: a heading, the box, the sort menu and the replies
+        add(body, [h("h3", { class: "w-chead", text: (p.replies || 0) + ((p.replies || 0) === 1 ? " comment" : " comments") }), replyBar(p), sortBar(), repliesList()]);
+        if (keepY) window.scrollTo(0, keepY);
+        return;
+      }
       var editing = st.edit === p.id && p.canEdit;
       var more = itemMenu(p, "post", {
         edit: function () { st.edit = p.id; draw(); },
@@ -400,7 +413,8 @@
       send.addEventListener("click", function () {
         if (!box.value.trim()) { err.textContent = "Write something first."; err.hidden = false; return; }
         send.disabled = true; err.hidden = true;
-        api("/api/wall/posts/" + id + "/replies", { method: "POST", json: { body: box.value, parent_id: parentId } }).then(function () { onDone(); }, function (e) { send.disabled = false; err.textContent = e.message; err.hidden = false; });
+        (cm ? api("/api/wall/thread/reply", { method: "POST", json: { key: cm.key, title: cm.title, url: cm.url, body: box.value, parent_id: parentId } })
+          : api("/api/wall/posts/" + id + "/replies", { method: "POST", json: { body: box.value, parent_id: parentId } })).then(function () { onDone(); }, function (e) { send.disabled = false; err.textContent = e.message; err.hidden = false; });
       });
       var f = h("div", { class: "w-form" }, box, h("div", { class: "w-row" }, counter(box, 500)), err, h("div", { class: "w-row w-end" }, onCancel ? h("button", { class: "w-btn", type: "button", text: "Cancel", onclick: onCancel }) : null, send));
       setTimeout(function () { box.focus(); }, 0);
@@ -527,11 +541,11 @@
           var pid = x.kind === "post" ? x.id : x.post_id;
           add(list, h("article", { class: "w-card" },
             h("div", { class: "w-top" }, authorLine(x.author, x.created_at, false, h("span", { class: "w-chip w-rev", text: x.kind === "post" ? "Post" : "Reply" }))),
-            x.title ? h("h2", { class: "w-title", text: x.title }) : null, x.body ? h("p", { class: "w-body", text: x.body }) : null,
+            x.title ? h("h2", { class: "w-title", text: x.title }) : null, x.post_title ? h("p", { class: "w-muted", text: "On: " + x.post_title }) : null, x.body ? h("p", { class: "w-body", text: x.body }) : null,
             x.image ? h("p", { class: "w-muted", text: "Has a picture (open the post to see it)." }) : null,
             h("p", { class: "w-muted", text: x.reports + " report" + (x.reports === 1 ? "" : "s") + (x.status === "review" ? " \u2022 hidden from everyone" : "") }),
             x.reasons.length ? h("ul", { class: "w-reasons" }, x.reasons.map(function (t) { return h("li", { text: t }); })) : null,
-            acts, removed ? null : h("p", null, h("a", { class: "w-link", href: "#p=" + pid, text: "Open the post" }))));
+            acts, removed ? null : h("p", null, h("a", { class: "w-link", href: x.post_url ? x.post_url + "#jnv-comments" : "#p=" + pid, text: x.post_url ? "Open the blog post" : "Open the post" }))));
         });
       }, function (e) { clear(list); add(list, h("p", { class: "w-err w-center", text: e.message })); });
     }
@@ -553,7 +567,7 @@
     if (hash === "#mod") { st.view = "mod"; return showMod(); }
     st.view = "feed"; showFeed();
   }
-  window.addEventListener("hashchange", function () {
+  if (!CM) window.addEventListener("hashchange", function () {
     if (st.view === "feed") st.scroll = window.scrollY || 0; // remember the feed's place
     if (!/^#p=/.test(location.hash)) st.edit = null;
     route();
@@ -565,18 +579,19 @@
     return api("/api/wall/me").then(function (m) { st.me = m; makeAvatar(); }, function () { st.me = null; });
   }
   function start() {
-    root.className = "jnv-wall";
-    mount(h("p", { class: "w-muted w-center", text: "Loading..." }));
+    root.className = CM ? "jnv-wall jnv-comments" : "jnv-wall";
+    mount(h("p", { class: "w-muted w-center", text: "Loading..." }), !!CM);
+    var go = CM ? function () { showPost(null); } : route;
     Auth.ready(function (u) {
       st.user = u;
-      loadMe().then(route);
-      Auth.onChange(function (nu) { st.user = nu; st.feed = freshFeed(); loadMe().then(route); }); // signed in or out here or in another tab
+      loadMe().then(go);
+      Auth.onChange(function (nu) { st.user = nu; st.feed = freshFeed(); loadMe().then(go); }); // signed in or out here or in another tab
     });
   }
   var tries = 0;
   (function wait() {
     if (window.JNVAuth) { Auth = window.JNVAuth; return start(); }
-    if (tries++ > 50) { root.textContent = "The Wall could not start (sign-in script missing)."; return; }
+    if (tries++ > 50) { root.textContent = CM ? "Comments could not start (sign-in script missing)." : "The Wall could not start (sign-in script missing)."; return; }
     setTimeout(wait, 100);
   })();
 })();

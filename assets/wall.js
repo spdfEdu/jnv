@@ -37,7 +37,7 @@
     return s;
   }
   var ICON = {
-    up: '<path d="M12 19V5M5 12l7-7 7 7"/>', down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+    up: '<path d="M12 3.5 3.8 12.2h4.9V20h6.6v-7.8h4.9z"/>', down: '<path d="M12 20.5l-8.2-8.7h4.9V4h6.6v7.8h4.9z"/>',
     chat: '<path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6A8 8 0 1 1 21 12z"/>', share: '<path d="M4 12v7h16v-7M12 3v12M7 8l5-5 5 5"/>',
     more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', back: '<path d="M15 5l-7 7 7 7"/>',
     minus: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>', plus: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>', image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/>'
@@ -157,14 +157,21 @@
     paint();
     return pill;
   }
-  function authorLine(a, created, edited, extra) {
-    if (!a) return h("div", { class: "w-meta" }, avatar(null, 28), h("span", { class: "w-muted", text: ago(created) }));
+  function authorLine(a, created, edited, extra, size) {
+    size = size || 32;
+    var when = h("span", { class: "w-muted w-time", text: "\u2022 " + ago(created) + (edited ? " (edited)" : "") });
+    if (!a) return h("div", { class: "w-meta" }, avatar(null, size), h("div", { class: "w-id" }, h("div", { class: "w-l1" }, extra || null, when)));
+    var l2 = (a.batch || a.badge) ? h("div", { class: "w-l2" },
+      a.batch ? h("span", { class: "w-bt", text: "Batch " + a.batch }) : null,
+      a.batch && a.badge ? h("span", { class: "w-dot", text: "\u2022" }) : null,
+      a.badge ? h("span", { class: "w-chip" + (a.badge === "Admin" ? " w-admin" : " w-modc"), text: a.badge }) : null) : null;
     return h("div", { class: "w-meta" },
-      h("a", { class: "w-au", href: "#u=" + encodeURIComponent(a.key), onclick: function (e) { e.stopPropagation(); } }, avatar(a, 28), h("b", { text: a.name })),
-      a.batch ? h("span", { class: "w-muted", text: "Batch " + a.batch }) : null,
-      a.badge ? h("span", { class: "w-chip" + (a.badge === "Admin" ? " w-admin" : " w-modc"), text: a.badge }) : null,
-      extra || null,
-      h("span", { class: "w-muted", text: "\u2022 " + ago(created) + (edited ? " (edited)" : "") }));
+      h("a", { class: "w-au", href: "#u=" + encodeURIComponent(a.key), onclick: function (e) { e.stopPropagation(); } }, avatar(a, size)),
+      h("div", { class: "w-id" },
+        h("div", { class: "w-l1" },
+          h("a", { class: "w-nm", href: "#u=" + encodeURIComponent(a.key), onclick: function (e) { e.stopPropagation(); } }, h("b", { text: a.name })),
+          extra || null, when),
+        l2));
   }
   function modCall(kind, id, action, done) {
     api("/api/wall/mod/" + kind + "/" + id, { method: "POST", json: { action: action } }).then(function () { toast("Done."); done(); }, function (e) { toast(e.message, true); });
@@ -277,13 +284,13 @@
       refresh: function () { st.feed = freshFeed(); route(); }
     });
     add(card, [
-      h("div", { class: "w-top" }, authorLine(p.author, p.created_at, p.edited, p.status === "review" ? h("span", { class: "w-chip w-rev", text: "Under review" }) : null), more),
+      h("div", { class: "w-top" }, authorLine(p.author, p.created_at, p.edited, p.status === "review" ? h("span", { class: "w-chip w-rev", text: "Under review" }) : null)),
       h("h2", { class: "w-title", text: p.title }),
       p.body ? h("p", { class: "w-body w-clamp", text: p.body }) : null,
       p.image && p.status !== "review" ? h("img", { class: "w-img", src: p.image, alt: "", loading: "lazy" }) : null,
       h("div", { class: "w-acts" }, votePill(p, "post"),
         h("a", { class: "w-pill", href: "#p=" + p.id, "aria-label": p.replies + " replies" }, svg(ICON.chat, 18), h("span", { text: String(p.replies) })),
-        h("button", { class: "w-pill", type: "button", "aria-label": "Share", onclick: function (e) { e.stopPropagation(); shareLink(p.id); } }, svg(ICON.share, 18)))
+        h("button", { class: "w-pill", type: "button", "aria-label": "Share", onclick: function (e) { e.stopPropagation(); shareLink(p.id); } }, svg(ICON.share, 18)), more)
     ]);
     return card;
   }
@@ -363,7 +370,7 @@
       });
       if (p.hidden) { add(body, h("article", { class: "w-card w-hid" }, h("p", { class: "w-muted", text: "Post under Review" }))); return; }
       var card = h("article", { class: "w-card w-full" });
-      add(card, h("div", { class: "w-top" }, authorLine(p.author, p.created_at, p.edited, p.status === "review" ? h("span", { class: "w-chip w-rev", text: "Under review (" + (p.reports || 0) + " reports)" }) : null), more));
+      add(card, h("div", { class: "w-top" }, authorLine(p.author, p.created_at, p.edited, p.status === "review" ? h("span", { class: "w-chip w-rev", text: "Under review (" + (p.reports || 0) + " reports)" }) : null)));
       if (editing) {
         add(card, editBox({ title: p.title, body: p.body }, true, function (t, b, fail) {
           api("/api/wall/posts/" + p.id, { method: "PUT", json: { title: t, body: b } }).then(function () { st.edit = null; st.feed = freshFeed(); reloadKeep(); }, function (e) { fail(e.message); });
@@ -377,7 +384,7 @@
         }
       }
       add(card, h("div", { class: "w-acts" }, votePill(p, "post"), h("span", { class: "w-pill" }, svg(ICON.chat, 18), h("span", { text: String(p.replies) })),
-        h("button", { class: "w-pill", type: "button", "aria-label": "Share", onclick: function () { shareLink(p.id); } }, svg(ICON.share, 18))));
+        h("button", { class: "w-pill", type: "button", "aria-label": "Share", onclick: function () { shareLink(p.id); } }, svg(ICON.share, 18)), more));
       add(body, card);
       add(body, [replyBar(p), sortBar(), repliesList()]);
       if (keepY) window.scrollTo(0, keepY);
@@ -407,6 +414,7 @@
       bar.addEventListener("click", function () { clear(wrap); wrap.appendChild(replyBox(null, function () { toast("Replied."); reloadKeep(); }, function () { clear(wrap); wrap.appendChild(bar); })); });
       wrap.appendChild(bar); return wrap;
     }
+    var AV = 28, IND = 28, CAP = 4, PAD = 6; // reply avatar, indent per level, deepest drawn level, row top padding
     function repliesList() {
       var box = h("div", { class: "w-reps" }), list = data.replies, skipDepth = -1, rows = [];
       if (!list.length) return h("p", { class: "w-muted w-center", text: "No replies yet." });
@@ -417,19 +425,37 @@
         if (st.collapsed[r.id]) skipDepth = r.depth;
         else if (r.depth >= 4 && r.kids > 0 && !st.deep[r.id]) { rows.push({ more: r }); skipDepth = r.depth; }
       }
-      rows.forEach(function (r) { box.appendChild(r.more ? deepLink(r.more) : replyRow(r)); });
+      var n = rows.length, ds = rows.map(function (x) { return x.more ? x.more.depth + 1 : x.depth; }), later = [], last = [];
+      for (var a = 0; a < n; a++) { later[a] = false; for (var j = a + 1; j < n; j++) { if (ds[j] < ds[a]) break; if (ds[j] === ds[a]) { later[a] = true; break; } } }
+      rows.forEach(function (x, k) {
+        var d = ds[k], vd = Math.min(d, CAP), cols = [];
+        last[d] = later[k];
+        for (var c = 0; c < vd - 1; c++) cols.push(!!last[c + 1]); // does the line of that ancestor column carry on past this row?
+        var g = { vd: vd, cols: cols, later: later[k], kid: k + 1 < n && ds[k + 1] > d };
+        box.appendChild(x.more ? deepLink(x.more, g) : replyRow(x, g));
+      });
       return box;
     }
-    function deepLink(r) {
-      return h("div", { class: "w-rep", style: "padding-left:" + (Math.min(r.depth + 1, 6) * 14) + "px" }, h("button", { class: "w-link", type: "button", text: "Continue this thread (" + r.kids + " more)", onclick: function () { st.deep[r.id] = true; draw(window.scrollY); } }));
+    function guides(row, g) { // reddit style flow lines: ancestor lines, an elbow into this reply, and a line down to its own replies
+      function put(cls, col, css) { row.appendChild(h("span", { class: "w-g " + cls, style: "left:" + (col * IND + IND / 2 - 1) + "px;" + (css || "") })); }
+      g.cols.forEach(function (on, c) { if (on) put("w-gv", c); });
+      if (g.vd > 0) { put("w-ge", g.vd - 1, "width:" + (IND / 2 + 1) + "px;height:" + (PAD + AV / 2) + "px;"); if (g.later) put("w-gv", g.vd - 1); }
+      if (g.kid) put("w-gs", g.vd, "top:" + (PAD + AV + 2) + "px;");
     }
-    function replyRow(r) {
-      var row = h("div", { class: "w-rep", style: "padding-left:" + (Math.min(r.depth, 6) * 14) + "px" });
-      var inner = h("div", { class: "w-repin" + (r.depth ? " w-line" : "") });
+    function deepLink(r, g) {
+      var row = h("div", { class: "w-rep", style: "padding-left:" + (g.vd * IND) + "px" });
+      guides(row, g);
+      row.appendChild(h("button", { class: "w-link w-more", type: "button", text: "Continue this thread (" + r.kids + " more)", onclick: function () { st.deep[r.id] = true; draw(window.scrollY); } }));
+      return row;
+    }
+    function replyRow(r, g) {
+      var row = h("div", { class: "w-rep", style: "padding-left:" + (g.vd * IND) + "px" });
+      guides(row, g);
+      var inner = h("div", { class: "w-repin" });
       var collapsed = !!st.collapsed[r.id];
-      var tog = h("button", { class: "w-ib", type: "button", "aria-label": collapsed ? "Expand" : "Collapse", onclick: function () { st.collapsed[r.id] = !collapsed; draw(window.scrollY); } }, svg(collapsed ? ICON.plus : ICON.minus, 18));
+      var tog = h("button", { class: "w-ib w-tg", type: "button", "aria-label": collapsed ? "Expand" : "Collapse", onclick: function () { st.collapsed[r.id] = !collapsed; draw(window.scrollY); } }, svg(collapsed ? ICON.plus : ICON.minus, 18));
       if (r.state === "deleted" || r.state === "review") {
-        add(inner, h("div", { class: "w-top" }, tog, h("span", { class: "w-muted", text: r.state === "deleted" ? "[deleted]" : "Comment under review" })));
+        add(inner, h("div", { class: "w-top w-gone" }, h("span", { class: "w-muted", text: r.state === "deleted" ? "[deleted]" : "Comment under review" })), h("div", { class: "w-acts" }, tog));
         row.appendChild(inner); return row;
       }
       var m = itemMenu(r, "reply", {
@@ -437,18 +463,17 @@
         del: function () { api("/api/wall/replies/" + r.id, { method: "DELETE" }).then(function () { toast("Deleted."); reloadKeep(); }, function (e) { toast(e.message, true); }); },
         refresh: reloadKeep
       });
-      add(inner, h("div", { class: "w-top" }, tog, authorLine(r.author, r.created_at, r.edited, r.op ? h("span", { class: "w-chip w-opc", text: "OP" }) : null), m));
-      if (!collapsed) {
-        if (st.edit === r.id && r.canEdit) {
-          add(inner, editBox({ body: r.body }, false, function (t, b, fail) { api("/api/wall/replies/" + r.id, { method: "PUT", json: { body: b } }).then(function () { st.edit = null; reloadKeep(); }, function (e) { fail(e.message); }); }, function () { st.edit = null; draw(window.scrollY); }, 500));
-        } else add(inner, h("p", { class: "w-body", text: r.body }));
-        var slot = h("div");
-        add(inner, h("div", { class: "w-acts" }, votePill(r, "reply"), data.post.status === "ok" ? h("button", { class: "w-pill", type: "button", onclick: function () {
-          if (!allowed()) return;
-          if (slot.firstChild) { clear(slot); return; }
-          slot.appendChild(replyBox(r.id, function () { toast("Replied."); reloadKeep(); }, function () { clear(slot); }));
-        } }, svg(ICON.chat, 18), h("span", { text: "Reply" })) : null), slot);
-      }
+      add(inner, h("div", { class: "w-top" }, authorLine(r.author, r.created_at, r.edited, r.op ? h("span", { class: "w-chip w-opc", text: "OP" }) : null, AV)));
+      if (collapsed) { add(inner, h("div", { class: "w-acts" }, tog)); row.appendChild(inner); return row; }
+      if (st.edit === r.id && r.canEdit) {
+        add(inner, editBox({ body: r.body }, false, function (t, b, fail) { api("/api/wall/replies/" + r.id, { method: "PUT", json: { body: b } }).then(function () { st.edit = null; reloadKeep(); }, function (e) { fail(e.message); }); }, function () { st.edit = null; draw(window.scrollY); }, 500));
+      } else add(inner, h("p", { class: "w-body", text: r.body }));
+      var slot = h("div", { class: "w-slot" });
+      add(inner, h("div", { class: "w-acts" }, tog, votePill(r, "reply"), data.post.status === "ok" ? h("button", { class: "w-pill", type: "button", onclick: function () {
+        if (!allowed()) return;
+        if (slot.firstChild) { clear(slot); return; }
+        slot.appendChild(replyBox(r.id, function () { toast("Replied."); reloadKeep(); }, function () { clear(slot); }));
+      } }, svg(ICON.chat, 18), h("span", { text: "Reply" })) : null, m), slot);
       row.appendChild(inner); return row;
     }
     load();

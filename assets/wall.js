@@ -454,7 +454,8 @@
       var inner = h("div", { class: "w-repin" });
       var collapsed = !!st.collapsed[r.id];
       var flip = function () { st.collapsed[r.id] = !collapsed; draw(window.scrollY); };
-      var tog = h("button", { class: "w-link w-more w-exp", type: "button", text: "Show comment", onclick: flip });
+      var tog = h("button", { class: "w-ib w-tg", type: "button", "aria-label": collapsed ? "Expand" : "Collapse", onclick: flip }, svg(collapsed ? ICON.plus : ICON.minus, 18));
+      if (collapsed) { tog.className = "w-ib w-tg w-tgc"; tog.style.cssText = "left:" + (g.vd * IND) + "px;top:" + (PAD + AV + 1) + "px;"; }
       guides(row, g, collapsed ? null : flip);
       if (r.state === "deleted" || r.state === "review") {
         add(inner, h("div", { class: "w-top w-gone" }, h("span", { class: "w-muted", text: r.state === "deleted" ? "[deleted]" : "Comment under review" })));
@@ -466,12 +467,12 @@
         refresh: reloadKeep
       });
       add(inner, h("div", { class: "w-top" }, authorLine(r.author, r.created_at, r.edited, r.op ? h("span", { class: "w-chip w-opc", text: "OP" }) : null, AV)));
-      if (collapsed) { add(inner, h("div", { class: "w-gone" }, tog)); row.appendChild(inner); return row; }
+      if (collapsed) { inner.style.minHeight = (AV + 1 + 28) + "px"; row.appendChild(tog); row.appendChild(inner); return row; }
       if (st.edit === r.id && r.canEdit) {
         add(inner, editBox({ body: r.body }, false, function (t, b, fail) { api("/api/wall/replies/" + r.id, { method: "PUT", json: { body: b } }).then(function () { st.edit = null; reloadKeep(); }, function (e) { fail(e.message); }); }, function () { st.edit = null; draw(window.scrollY); }, 500));
       } else add(inner, h("p", { class: "w-body", text: r.body }));
       var slot = h("div", { class: "w-slot" });
-      add(inner, h("div", { class: "w-acts" }, votePill(r, "reply"), data.post.status === "ok" ? h("button", { class: "w-pill w-rp", type: "button", onclick: function () {
+      add(inner, h("div", { class: "w-acts" }, tog, votePill(r, "reply"), data.post.status === "ok" ? h("button", { class: "w-pill w-rp", type: "button", onclick: function () {
         if (!allowed()) return;
         if (slot.firstChild) { clear(slot); return; }
         slot.appendChild(replyBox(r.id, function () { toast("Replied."); reloadKeep(); }, function () { clear(slot); }));

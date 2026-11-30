@@ -1,0 +1,105 @@
+/* JNV MSD alumni Wall: dark, reddit style. Inputs are 16px (no zoom on phones) and buttons at least 44px high. */
+.jnv-wall {
+  --w-bg: #0b1416; --w-card: #0e1113; --w-line: #2a3236; --w-text: #d7dadc; --w-muted: #8f9a9e;
+  --w-up: #ff4500; --w-dn: #7193ff; --w-blue: #3b82f6; --w-pill: #1a282d; --w-bad: #ff6a5c;
+  box-sizing: border-box; max-width: 720px; margin: 0 auto; padding: 0 0 40px; background: var(--w-bg); color: var(--w-text);
+  font: 400 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif; border-radius: 14px; overflow-wrap: anywhere;
+}
+.jnv-wall *, .jnv-wall *::before, .jnv-wall *::after { box-sizing: border-box; }
+.jnv-wall a { color: inherit; text-decoration: none; }
+.jnv-wall button { font: inherit; color: inherit; cursor: pointer; }
+.jnv-wall :focus-visible { outline: 2px solid var(--w-blue); outline-offset: 2px; }
+.w-wrap { padding: 0 12px; }
+.w-muted { color: var(--w-muted); }
+.w-center { text-align: center; }
+.w-err { color: var(--w-bad); margin: 6px 0; }
+.w-grow { flex: 1; }
+.w-bad { color: var(--w-bad); }
+
+/* top bar */
+.w-head { display: flex; align-items: center; gap: 8px; min-height: 56px; position: sticky; top: 0; z-index: 5; background: var(--w-bg); border-bottom: 1px solid var(--w-line); margin: 0 -12px 12px; padding: 0 12px; }
+.w-head h1 { margin: 0; font-size: 20px; font-weight: 700; }
+.w-ic { display: inline-flex; vertical-align: middle; }
+
+/* buttons */
+.w-btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--w-line); border-radius: 22px; background: transparent; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.w-btn.w-pri { background: var(--w-blue); border-color: var(--w-blue); color: #fff; }
+.w-btn:disabled { opacity: .55; cursor: default; }
+.w-ib { width: 44px; height: 44px; border: 0; background: transparent; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--w-muted); }
+.w-ib:hover { background: var(--w-pill); }
+.w-link { background: none; border: 0; padding: 8px 0; color: var(--w-blue); font-weight: 600; min-height: 44px; }
+
+/* composer and bars */
+.w-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--w-line); border-radius: 14px; margin-bottom: 12px; background: var(--w-card); }
+.w-cbar { width: 100%; min-height: 48px; text-align: left; padding: 0 18px; border: 1px solid var(--w-line); border-radius: 24px; background: transparent; color: var(--w-muted); font-size: 16px; }
+.w-compose { margin-bottom: 12px; }
+.w-form { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--w-line); border-radius: 14px; background: var(--w-card); }
+.w-in { width: 100%; font: inherit; font-size: 16px; color: var(--w-text); background: var(--w-bg); border: 1px solid var(--w-line); border-radius: 12px; padding: 10px 12px; min-height: 44px; }
+.w-ta { resize: vertical; min-height: 96px; }
+.w-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.w-end { justify-content: flex-end; }
+.w-count { margin-left: auto; font-size: 12px; color: var(--w-muted); }
+.w-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.w-filebtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px dashed var(--w-line); border-radius: 22px; cursor: pointer; color: var(--w-muted); position: relative; }
+.w-pic img { max-width: 100%; max-height: 260px; border-radius: 12px; display: block; }
+
+/* cards */
+.w-list { display: flex; flex-direction: column; gap: 10px; }
+.w-card { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 14px; padding: 12px 14px; }
+.w-click { cursor: pointer; }
+.w-click:hover { border-color: #3a4549; }
+.w-hid { padding: 22px 14px; text-align: center; }
+.w-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.w-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: 13px; min-width: 0; }
+.w-au { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; }
+.w-av { display: inline-block; border-radius: 50%; overflow: hidden; background: var(--w-pill); flex: none; }
+.w-av img, .w-av svg { display: block; width: 100%; height: 100%; object-fit: cover; }
+.w-chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--w-line); }
+.w-admin { background: #3b2a00; border-color: #e0a000; color: #ffcf66; }
+.w-modc { background: #0d2f1a; border-color: #46a508; color: #7fe36b; }
+.w-opc { color: var(--w-blue); border-color: var(--w-blue); }
+.w-rev { color: var(--w-bad); border-color: var(--w-bad); }
+.w-title { font-size: 18px; line-height: 1.3; margin: 6px 0 4px; font-weight: 700; }
+.w-body { margin: 4px 0 8px; white-space: pre-wrap; }
+.w-clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: #b8c0c3; }
+.w-img { display: block; width: 100%; max-height: 520px; object-fit: contain; border-radius: 12px; margin: 8px 0; background: #000; }
+.w-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.w-pill { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: var(--w-pill); display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; }
+.w-vote { display: inline-flex; align-items: center; background: var(--w-pill); border-radius: 20px; min-height: 40px; }
+.w-vb { width: 40px; min-height: 40px; background: transparent; border: 0; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; }
+.w-sc { min-width: 18px; text-align: center; font-weight: 700; font-size: 14px; }
+.w-up .w-sc, .w-up .w-vb:first-child { color: var(--w-up); }
+.w-dn .w-sc, .w-dn .w-vb:last-child { color: var(--w-dn); }
+.w-foot { padding: 16px 0; text-align: center; }
+
+/* replies: a line down the left of each thread, like reddit */
+.w-sort { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; }
+.w-sel { font: inherit; font-size: 16px; color: var(--w-text); background: var(--w-pill); border: 0; border-radius: 12px; min-height: 40px; padding: 0 10px; }
+.w-reps { margin-top: 4px; }
+.w-rep { padding-top: 6px; }
+.w-repin { padding: 2px 0 2px 8px; }
+.w-line { border-left: 2px solid var(--w-line); }
+.w-rep .w-body { margin: 2px 0 4px 8px; }
+.w-rep .w-acts { margin: 0 0 0 4px; }
+.w-rep .w-top { justify-content: flex-start; }
+.w-rep .w-top .w-ib:last-child { margin-left: auto; }
+
+/* person page, notices, moderation */
+.w-uhead { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 10px; }
+.w-ubox { flex: 1; min-width: 160px; }
+.w-ubox p { margin: 2px 0; }
+.w-note { border: 1px solid #8a5a00; background: #2a1d00; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.w-note p { margin: 0 0 6px; }
+.w-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.w-reasons { margin: 4px 0 8px; padding-left: 20px; color: var(--w-muted); }
+
+/* menu and toast */
+.w-menu { position: fixed; z-index: 100000; min-width: 190px; background: #1a282d; border: 1px solid var(--w-line); border-radius: 12px; padding: 6px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.w-mi { display: block; width: 100%; min-height: 44px; text-align: left; background: transparent; border: 0; border-radius: 8px; padding: 0 12px; color: #d7dadc; }
+.w-mi:hover { background: #24343a; }
+.w-mi.w-bad { color: var(--w-bad); }
+.w-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 100001; background: #263238; color: #fff; padding: 12px 18px; border-radius: 12px; max-width: 90vw; font-size: 14px; transition: opacity .2s, transform .2s; }
+.w-toast.w-show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.w-toast.w-bad { background: #5a1d17; color: #ffd9d4; }
+.w-toast a { color: #8ab4ff; text-decoration: underline; }
+@media (prefers-reduced-motion: reduce) { .w-toast { transition: none; } }

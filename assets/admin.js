@@ -135,13 +135,13 @@
     var tabs = h("div", { class: "ja-sum" },
       st.isAdmin ? tab("approvals", "Approvals", pend.length) : null, st.isAdmin ? tab("members", "Edit members", st.list.filter(function (m) { return m.status === "approved"; }).length) : null,
       tab("photos", "Photos", st.pcounts.new),
-      st.isAdmin ? tab("core", "Core Members", ofRole("core").length) : null, st.isAdmin ? tab("admins", "Admins", st.owners.length + ofRole("admin").length) : null);
+      st.isAdmin ? tab("core", "Core Members", ofRole("core").length) : null, st.isAdmin ? tab("moderators", "Moderators", ofRole("moderator").length) : null, st.isAdmin ? tab("admins", "Admins", st.owners.length + ofRole("admin").length) : null);
     var toastEl = h("p", { id: "ja-toast", class: "ja-toast", role: "status", hidden: !st.note, text: st.note }); if (st.note) toastEl.className = "ja-toast " + (st.noteBad ? "ja-bad" : "ja-ok");
     var body;
     if (st.tab === "photos") body = photosTab();
     else if (st.tab === "approvals") body = approvals(pend);
     else if (st.tab === "members") body = everyone();
-    else body = rolesTab(st.tab === "core" ? "core" : "admin");
+    else body = rolesTab(st.tab === "core" ? "core" : st.tab === "moderators" ? "moderator" : "admin");
     show(h("div", { class: "ja-wrap" }, top, h("h2", { text: "Alumni admin" }), tabs, toastEl, body));
   }
 
@@ -252,10 +252,12 @@
   // add or remove core members and admins
   function rolesTab(role) {
     var isAdminTab = role === "admin";
-    var title = isAdminTab ? "Admins" : "Core Members";
+    var title = isAdminTab ? "Admins" : role === "moderator" ? "Moderators" : "Core Members";
     var blurb = isAdminTab
       ? "Admins can approve people, edit anyone and manage these lists. Owners come from the Cloudflare settings and cannot be removed here."
-      : "Core Members can see phone numbers, addresses and pin codes on the year pages when signed in with their Gmail.";
+      : role === "moderator"
+        ? "Moderators look after the Wall: they can hide, remove and restore posts and replies, add a picture to a post and see the reported list. They cannot open the rest of this admin panel."
+        : "Core Members can see phone numbers, addresses and pin codes on the year pages when signed in with their Gmail.";
     var wrap = h("div", { class: "ja-card" }, h("h3", { text: title }), h("p", { class: "ja-muted", text: blurb }));
     var rows = h("div", { class: "ja-rows ja-roles" });
     if (isAdminTab) st.owners.forEach(function (e) { rows.appendChild(h("div", { class: "ja-rolerow" }, h("div", null, h("b", { text: e }), h("span", { class: "ja-muted", text: "Owner" })))); });

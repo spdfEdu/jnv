@@ -9,6 +9,8 @@ const nth = function(d) {
   }
 };
 var year = new Date().getFullYear();
+// a new passout batch is added automatically on 1 April every year (month index 3 = April)
+var latestBatch = (new Date().getMonth() >= 3) ? year : year - 1;
 const addYear = [((typeof BATCH !== "undefined" && BATCH) ? Number(BATCH) : all[0].Batch) - 7];
 let x = Number([addYear]);
 let y = Number([estb]);
@@ -51,11 +53,18 @@ if (!coverBox) {
 }
 upper.querySelector(".bc-photo").append(coverBox);
 if (window.JNV_SLIDES && window.JNV_SLIDES.length) makeSlider(upper.querySelector(".bc-photo"), coverBox);
-document.getElementById("upper").append(upper);
+var wallBanner = document.createElement("a");
+wallBanner.className = "wall-banner";
+wallBanner.href = "/p/wall.html?m=1";
+wallBanner.innerHTML =
+ `<span class="wb-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+  <span class="wb-txt"><b>Visit Alumni Wall</b><span>Explore our wall, where you can express your thoughts. Don't hold yourself back, share your feelings</span></span>
+  <svg class="wb-go" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+document.getElementById("upper").append(upper, wallBanner);
 
-document.getElementById("down").innerHTML = "<h2>Other batches</h2><p>Current passout batch: " +year +
-"<br>Established: " + [estb] +
-"<br>Total batches: " +[year -[estb] -6]+"</p>";
+// the "Other batches" block is replaced by the batch selector inside #other (built at the end of this file)
+var downBox = document.getElementById("down");
+if (downBox) downBox.remove();
 
   //creating the profiles
 main = document.getElementById("mainContainer")
@@ -837,19 +846,182 @@ window.addEventListener("popstate", function () {
   if (d && d.classList.contains("contentBox")) openProfile(d.closest(".vessels"));
 })();
   
-  for (i=y+7;i<=year;i++) {
-var batches = document.createElement("div");
-batches.className="boxBatch";
-batches.innerHTML = `
-<a class="batch" href="/${i}">
-      <img class="coverb" src="${giti}cover/${i}.jpg" alt="Batch ${i}" onerror="this.src='${giti}cover/Jnv_Murshidabad.jpg'">
-      <div class="form-link">Batch 
-      ${i-y-6}${nth(i-y-6)} (${i-7} - ${i})
-      </div>
-    </a>`;
-document.getElementById("other").append(batches);
-}
 
+// ---------- batch selector (inside #other) ----------
+// one card per passout batch, newest first; tap a cover or "Open batch" to open that year page
+(function () {
+  var holder = document.getElementById("other");
+  if (!holder) return;
+  var FIRST = estb + 7;                       // first passout batch
+  var LATEST = latestBatch;                   // grows by one on 1 April each year
+  var FALLBACK = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEib7M_-7vqCaVP3ewfMzAVlM9sXAQgdPTSMR4UFMVAgfIeMHl85H6E_TV7YUDQ5gUlMA-oaueX3EWfAzvQ_OdQpSgLCCS6yDV9zPeepQFk28Qa2jYwgYgvSwECNX8ZuFLe1r5HMj_TcilO2bNXFlp19MTDxabx9HLImqHYYKLh2ypQMMaxIn1pLOwff/s1070/jnv-murshidabad.jpg";
+  var SITE = "https://spdfedu.github.io/jnv/";
+  var coverOf = function (b) { return SITE + "images/cover/" + b + ".jpg"; };
+  var pageOf = function (b) { return "/" + b; };
+  var chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>';
+  var dchev = '<svg class="dch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>';
+
+  holder.innerHTML =
+    '<div id="jnv-batches">' +
+      '<div class="bar"><div>' +
+        '<button class="cur" id="jnv-cur" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Go to a batch">' +
+          '<b id="jnv-cur-y"></b><small id="jnv-cur-n"></small>' +
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>' +
+        '</button><span class="hint">Swipe up for older batches</span></div>' +
+        '<div class="pos" id="jnv-pos" aria-live="polite"></div></div>' +
+      '<div class="pager" id="jnv-pager" aria-label="Alumni batches"></div>' +
+      '<div class="coach" id="jnv-coach" aria-hidden="true">' +
+        '<div class="col">' + chev.replace('<svg', '<svg class="chev c1"') + chev.replace('<svg', '<svg class="chev c2"') + chev.replace('<svg', '<svg class="chev c3"') +
+          '<svg class="hand" viewBox="0 0 24 24" fill="currentColor"><path d="M9 11.24V7.5C9 6.12 10.12 5 11.5 5S14 6.12 14 7.5v3.74c1.21-.81 2-2.18 2-3.74C16 5.01 13.99 3 11.5 3S7 5.01 7 7.5c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.38-2.69c.01-.07.02-.13.02-.2 0-.61-.34-1.15-.83-1.4z"/></svg></div>' +
+        '<div class="dcol"><svg class="mouse" viewBox="0 0 28 44"><rect x="2" y="2" width="24" height="40" rx="12" fill="none" stroke="currentColor" stroke-width="2.6"/><rect class="wheel" x="12.5" y="9" width="3" height="8" rx="1.5" fill="currentColor"/></svg>' +
+          dchev.replace('class="dch"', 'class="dch d1"') + dchev.replace('class="dch"', 'class="dch d2"') + dchev.replace('class="dch"', 'class="dch d3"') + '</div>' +
+        '<b id="jnv-coach-t">Swipe up</b><span>for older batches</span></div>' +
+      '<div class="sheet" id="jnv-sheet"><div class="scrim" id="jnv-scrim"></div>' +
+        '<div class="panel" role="dialog" aria-label="Go to a batch">' +
+          '<div class="top"><b>Go to a batch</b><button class="x" id="jnv-x" type="button" aria-label="Close">&times;</button></div>' +
+          '<div class="list" id="jnv-list"></div></div></div>' +
+    '</div>';
+
+  var root = document.getElementById("jnv-batches");
+  var pager = document.getElementById("jnv-pager");
+  var pos = document.getElementById("jnv-pos");
+  var curY = document.getElementById("jnv-cur-y"), curN = document.getElementById("jnv-cur-n");
+  var sheet = document.getElementById("jnv-sheet"), curBtn = document.getElementById("jnv-cur");
+  var list = document.getElementById("jnv-list");
+  var slides = [], cards = [], years = [];
+  var h = 0, idx = -1, ticking = false;
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  for (var b = LATEST; b >= FIRST; b--) years.push(b);
+
+  function setSheet(open) {
+    sheet.classList.toggle("open", open);
+    curBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  years.forEach(function (b, i) {
+    var n = b - (estb + 6);
+    var s = document.createElement("section");
+    s.className = "slide";
+    s.style.zIndex = i + 1;
+    s.setAttribute("aria-label", "Batch " + b);
+    var lazy = i > 1 ? 'loading="lazy" ' : "";
+    s.innerHTML =
+      '<div class="card">' +
+        '<img class="bg" alt="" ' + lazy + 'decoding="async" src="' + coverOf(b) + '">' +
+        '<div class="inner">' +
+          '<div class="photo">' +
+            '<a class="solo" href="' + pageOf(b) + '" aria-label="Open batch ' + b + '">' +
+              '<img alt="Batch ' + b + ' cover photo" ' + lazy + 'decoding="async" src="' + coverOf(b) + '"></a>' +
+            '<div class="ph">Cover photo coming soon</div>' +
+          '</div>' +
+          '<div class="binfo">' +
+            '<div class="year">' + b + '</div>' +
+            '<div class="meta">' +
+              '<p><b>' + n + nth(n) + ' batch</b>Studied ' + (b - 7) + ' to ' + b + '</p>' +
+              '<a class="open" href="' + pageOf(b) + '">Open batch</a>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    var bg = s.querySelector(".bg"), pic = s.querySelector(".solo img"), photo = s.querySelector(".photo");
+    bg.onerror = function () { if (bg.src !== FALLBACK) bg.src = FALLBACK; else bg.style.display = "none"; };
+    pic.onerror = function () { if (pic.src !== FALLBACK) pic.src = FALLBACK; else photo.classList.add("miss"); };
+    pager.appendChild(s);
+    slides.push(s);
+    cards.push(s.querySelector(".card"));
+
+    // picker row: jumps to this batch's card
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.innerHTML = "<b>" + b + "</b><span>" + n + nth(n) + " batch</span>";
+    btn.addEventListener("click", function () {
+      setSheet(false);
+      var far = Math.abs(i - idx) > 3;
+      pager.scrollTo({ top: i * h, behavior: far ? "auto" : "smooth" });
+    });
+    list.appendChild(btn);
+  });
+
+  // the batch you leave stays pinned and sinks back while the next one slides over it
+  function update() {
+    ticking = false;
+    h = pager.clientHeight || h || 1;
+    var st = pager.scrollTop;
+    var now = Math.max(0, Math.min(slides.length - 1, Math.round(st / h)));
+    cards.forEach(function (c, i) {
+      var t = (st - i * h) / h;
+      if (Math.abs(i - now) > 1) { c.style.visibility = "hidden"; return; }
+      c.style.visibility = "visible";
+      if (0 >= t || still) {
+        c.style.transform = "";
+        c.style.setProperty("--dim", 0);
+      } else {
+        t = Math.min(t, 1);
+        c.style.transform = "translateY(" + (t * h * 0.88).toFixed(1) + "px) scale(" + (1 - 0.07 * t).toFixed(3) + ")";
+        c.style.setProperty("--dim", (0.55 * t).toFixed(3));
+      }
+    });
+    if (now !== idx) {
+      idx = now;
+      slides.forEach(function (s, i) { s.classList.toggle("on", i === idx); });
+      var n = years[idx] - (estb + 6);
+      curY.textContent = years[idx];
+      curN.textContent = n + nth(n) + " batch";
+      pos.textContent = (idx + 1) + " of " + slides.length;
+      [].forEach.call(list.children, function (btn, i) { btn.classList.toggle("now", i === idx); });
+    }
+    if (st > 8) { root.classList.add("moved"); hideCoach(); }
+  }
+
+  pager.addEventListener("scroll", function () {
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  window.addEventListener("resize", function () {
+    h = pager.clientHeight || h;
+    pager.scrollTop = Math.max(idx, 0) * h;
+    update();
+  });
+
+  // swipe hint: shown once, the first time the selector scrolls into view
+  var coach = document.getElementById("jnv-coach");
+  function hideCoach() {
+    if (!coach) return;
+    var c = coach;
+    coach = null;
+    c.classList.remove("show");
+    setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 700);
+  }
+  function showCoach() {
+    if (!coach) return;
+    if (window.matchMedia("(hover: none)").matches === false) {
+      coach.classList.add("desk");
+      document.getElementById("jnv-coach-t").textContent = "Scroll down";
+    }
+    setTimeout(function () { if (coach) coach.classList.add("show"); }, 300);
+    setTimeout(hideCoach, 5300);
+  }
+  if (still) {
+    hideCoach();
+  } else if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) { io.disconnect(); showCoach(); }
+    }, { threshold: 0.6 });
+    io.observe(root);
+  } else {
+    showCoach();
+  }
+  ["pointerdown", "wheel", "keydown"].forEach(function (ev) {
+    pager.addEventListener(ev, hideCoach, { passive: true });
+  });
+
+  curBtn.addEventListener("click", function () { hideCoach(); setSheet(true); });
+  document.getElementById("jnv-scrim").addEventListener("click", function () { setSheet(false); });
+  document.getElementById("jnv-x").addEventListener("click", function () { setSheet(false); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") setSheet(false); });
+
+  update();
+})();
 
 //---------- sign in with the Gmail of this profile ----------
 function isOwn(ele) {

@@ -48,7 +48,6 @@
 .w-list { display: flex; flex-direction: column; gap: 10px; }
 .w-card { background: var(--w-card); border: 1px solid var(--w-line); border-radius: 14px; padding: 12px 14px; }
 .w-click { cursor: pointer; }
-.w-click:hover { border-color: #3a4549; }
 .w-hid { padding: 22px 14px; text-align: center; }
 .w-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .w-meta { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; min-width: 0; }
@@ -128,7 +127,7 @@
 .jnv-wall .w-time, .jnv-wall .w-bt, .jnv-wall .w-dot, .jnv-wall .w-admin, .jnv-wall .w-modc, .jnv-wall .w-opc { color: #7d888c; }
 .jnv-wall .w-admin, .jnv-wall .w-modc, .jnv-wall .w-opc { font-weight: 600; }
 .jnv-wall .w-acts, .jnv-wall .w-pill, .jnv-wall .w-vote, .jnv-wall .w-vb, .jnv-wall .w-acts .w-ib { color: #7d888c; }
-.jnv-wall .w-pill.w-rp { color: var(--w-text); }
+.jnv-wall .w-pill.w-rp { color: #7d888c; }
 .jnv-wall .w-up .w-sc, .jnv-wall .w-up .w-vb:first-child { color: var(--w-up); }
 .jnv-wall .w-dn .w-sc, .jnv-wall .w-dn .w-vb:last-child { color: var(--w-dn); }
 
@@ -139,6 +138,21 @@
 /* the blog theme was overriding colours, so these are forced */
 .jnv-wall .w-time, .jnv-wall .w-l2 *, .jnv-wall .w-opc, .jnv-wall .w-modc, .jnv-wall .w-admin { color: #7d888c !important; }
 .jnv-wall .w-acts .w-ib, .jnv-wall .w-pill, .jnv-wall .w-vb, .jnv-wall .w-vote .w-sc { color: #7d888c !important; }
-.jnv-wall .w-pill.w-rp { color: #d7dadc !important; }
+.jnv-wall .w-pill.w-rp { color: #7d888c !important; }
 .jnv-wall .w-vote.w-up .w-sc, .jnv-wall .w-vote.w-up .w-vb:first-child { color: #ff4500 !important; }
 .jnv-wall .w-vote.w-dn .w-sc, .jnv-wall .w-vote.w-dn .w-vb:last-child { color: #7193ff !important; }
+
+/* w-acts: every symbol, icon, menu dots, number and word is the same grey as the vote count.
+   Forced on every child (and the svg strokes) because the blog theme was overriding the colours. */
+.jnv-wall .w-acts, .jnv-wall .w-acts * { color: #7d888c !important; }
+.jnv-wall .w-acts svg, .jnv-wall .w-acts svg * { stroke: currentColor !important; fill: none !important; }
+/* voted state stays as it was: up is red, down is blue */
+.jnv-wall .w-acts .w-vote.w-up .w-sc, .jnv-wall .w-acts .w-vote.w-up .w-vb:first-child, .jnv-wall .w-acts .w-vote.w-up .w-vb:first-child * { color: #ff4500 !important; }
+.jnv-wall .w-acts .w-vote.w-dn .w-sc, .jnv-wall .w-acts .w-vote.w-dn .w-vb:last-child, .jnv-wall .w-acts .w-vote.w-dn .w-vb:last-child * { color: #7193ff !important; }
+.jnv-wall .w-acts .w-vote.w-up .w-vb:first-child svg, .jnv-wall .w-acts .w-vote.w-up .w-vb:first-child svg *,
+.jnv-wall .w-acts .w-vote.w-dn .w-vb:last-child svg, .jnv-wall .w-acts .w-vote.w-dn .w-vb:last-child svg * { fill: currentColor !important; }
+
+/* posts: no blue tap or hover highlight, and no blue focus ring on the card (a quiet grey edge for keyboard focus) */
+.jnv-wall, .jnv-wall * { -webkit-tap-highlight-color: transparent; }
+.jnv-wall .w-card, .jnv-wall .w-card:hover, .jnv-wall .w-click:hover, .jnv-wall .w-click:active, .jnv-wall .w-click:focus { background: var(--w-card) !important; box-shadow: none !important; outline: none !important; border-color: var(--w-line) !important; }
+.jnv-wall .w-click:focus-visible { border-color: #3a4549 !important; }

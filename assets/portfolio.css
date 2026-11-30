@@ -108,11 +108,133 @@ h2.naming{font-weight:500;margin:0;padding:0;color:var(--jb-text)}
 .visits b{color:var(--jb-text);font-weight:600}
 .visits[hidden]{display:none}
 
-/* ---------- other batches ---------- */
-.down{margin:28px 0 12px}
-.down h2{margin:0 0 6px;font-size:20px;font-weight:600;color:var(--jb-text)}
-.down p{margin:0;font-size:14px;line-height:1.6;color:var(--jb-muted)}
-#other{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0 0 40px}
+/* ---------- batch selector (#other) ---------- */
+#other{display:block;margin:0 0 40px}
+#jnv-batches{--box:min(600px,84vh);--navy:#0B1F44;--gold:#E6B84A;--gold-ink:#3A2A05;--ink:#f6f3ee;--ink-2:rgba(246,243,238,.74);--radius:28px;
+  position:relative;height:var(--box);max-width:680px;margin:0 auto;border-radius:22px;overflow:hidden;isolation:isolate;background:var(--navy);color:var(--ink);
+  font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.3;text-align:left}
+#jnv-batches *{box-sizing:border-box;margin:0;padding:0}
+#jnv-batches a{text-decoration:none}
+#jnv-batches button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* top bar: current batch (tap to go to any batch) on the left, position on the right */
+#jnv-batches .bar{position:absolute;top:0;left:0;right:0;z-index:50;display:flex;justify-content:space-between;align-items:flex-start;
+  padding:12px 16px 0;pointer-events:none;text-shadow:0 1px 12px rgba(0,0,0,.5)}
+#jnv-batches .cur{pointer-events:auto;display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 16px;border-radius:99px;
+  background:rgba(11,31,68,.6);border:1px solid var(--gold);text-shadow:none}
+#jnv-batches .cur b{font:700 20px/1 Quicksand,Poppins,sans-serif;letter-spacing:-.01em}
+#jnv-batches .cur small{font-size:12px;color:var(--ink-2)}
+#jnv-batches .cur svg{width:14px;height:14px;flex:none;color:var(--gold)}
+#jnv-batches .hint{display:block;font-size:12px;color:var(--ink-2);margin:6px 0 0 16px;transition:opacity .4s}
+#jnv-batches.moved .hint{opacity:0}
+#jnv-batches .pos{font-size:12px;font-weight:500;color:var(--ink-2);padding:10px 4px;text-shadow:0 1px 10px rgba(0,0,0,.6);font-variant-numeric:tabular-nums}
+
+/* pager */
+#jnv-batches .pager{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:auto;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+#jnv-batches .pager::-webkit-scrollbar{display:none}
+#jnv-batches .slide{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative}
+
+#jnv-batches .card{position:absolute;inset:0;overflow:hidden;background:#12306a;border-radius:var(--radius) var(--radius) 0 0;
+  transform-origin:50% 0;will-change:transform}
+#jnv-batches .slide:first-child .card{border-radius:0}
+#jnv-batches .card::after{content:"";position:absolute;inset:0;background:#000;opacity:var(--dim,0);pointer-events:none;z-index:5}
+#jnv-batches .card::before{content:"";position:absolute;inset:0;background:rgba(7,14,29,.4)}
+
+/* blurred copy of the cover fills the card with the batch's own colours */
+#jnv-batches .bg{position:absolute;inset:-12%;width:124%;height:124%;max-width:none;object-fit:cover;filter:blur(38px) saturate(1.25);opacity:.62}
+
+#jnv-batches .inner{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;
+  padding:72px 16px 20px}
+#jnv-batches .photo{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+
+/* one photo: the cover alone */
+#jnv-batches .solo{display:block;line-height:0;border-radius:22px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.45);
+  opacity:0;transform:scale(.9) translateY(34px);filter:blur(10px);
+  transition:opacity .7s ease,transform .9s cubic-bezier(.16,.9,.24,1),filter .7s ease}
+#jnv-batches .solo img{display:block;max-width:100%;max-height:calc(var(--box) - 270px);width:auto;height:auto;min-height:160px;background:#1a2f5c}
+#jnv-batches .slide.on .solo{opacity:1;transform:none;filter:none}
+#jnv-batches .slide:first-child .solo{transition-delay:.15s}
+#jnv-batches .ph{display:none;width:100%;aspect-ratio:4/3;border-radius:22px;border:1px dashed rgba(246,243,238,.3);
+  align-items:center;justify-content:center;font-size:14px;color:var(--ink-2)}
+#jnv-batches .miss .solo{display:none}
+#jnv-batches .miss .ph{display:flex}
+
+#jnv-batches .binfo{position:relative;z-index:3;padding-top:12px}
+#jnv-batches .year{font:700 clamp(64px,20vw,96px)/.82 Quicksand,Poppins,sans-serif;letter-spacing:-.05em;
+  font-variant-numeric:tabular-nums;color:var(--ink)}
+#jnv-batches .meta{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+#jnv-batches .meta p{font-size:14px;color:var(--ink-2);line-height:1.4}
+#jnv-batches .meta p b{display:block;font:700 18px Quicksand,Poppins,sans-serif;color:var(--ink);letter-spacing:-.01em}
+#jnv-batches a.open{flex:none;display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:99px;background:var(--gold);
+  color:var(--gold-ink)!important;font:700 15px Poppins,sans-serif}
+#jnv-batches a.open:active{transform:scale(.97)}
+#jnv-batches a.open:focus-visible,#jnv-batches .solo:focus-visible,#jnv-batches .cur:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* swipe hint (like Reels): finger glides up over light-up chevrons */
+#jnv-batches .coach{position:absolute;left:50%;top:46%;z-index:40;display:flex;flex-direction:column;align-items:center;
+  color:#fff;text-align:center;pointer-events:none;opacity:0;transform:translate(-50%,-46%) scale(.92);
+  transition:opacity .45s ease,transform .5s cubic-bezier(.2,.8,.2,1)}
+#jnv-batches .coach.show{opacity:1;transform:translate(-50%,-50%)}
+#jnv-batches .coach .col{position:relative;width:60px;height:124px}
+#jnv-batches .coach .chev{position:absolute;left:50%;width:28px;height:28px;margin-left:-14px;color:var(--gold);opacity:0;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.75));animation:jcChev 1.7s ease-in-out infinite}
+#jnv-batches .coach .c1{top:0;animation-delay:.5s}
+#jnv-batches .coach .c2{top:20px;animation-delay:.25s}
+#jnv-batches .coach .c3{top:40px}
+#jnv-batches .coach .hand{position:absolute;left:50%;bottom:0;width:54px;height:54px;margin-left:-27px;color:#fff;
+  filter:drop-shadow(0 3px 8px rgba(0,0,0,.8));opacity:0;animation:jcHand 1.7s cubic-bezier(.5,0,.2,1) infinite}
+#jnv-batches .coach b{margin-top:8px;font:700 20px Quicksand,Poppins,sans-serif;letter-spacing:-.005em;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
+#jnv-batches .coach span{font-size:13px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.6)}
+/* desktop variant: mouse wheel and down chevrons, no hand, no sub-text */
+#jnv-batches .coach .dcol{display:none;flex-direction:column;align-items:center}
+#jnv-batches .coach.desk .col,#jnv-batches .coach.desk span{display:none}
+#jnv-batches .coach.desk .dcol{display:flex}
+#jnv-batches .coach .mouse{width:30px;height:46px;color:#fff;filter:drop-shadow(0 3px 8px rgba(0,0,0,.8))}
+#jnv-batches .coach .wheel{animation:jcWheel 1.7s ease-in-out infinite}
+#jnv-batches .coach .dch{width:26px;height:26px;margin-top:-6px;color:var(--gold);opacity:0;filter:drop-shadow(0 2px 5px rgba(0,0,0,.75));animation:jcChev 1.7s ease-in-out infinite}
+#jnv-batches .coach .d2{animation-delay:.25s}
+#jnv-batches .coach .d3{animation-delay:.5s}
+@keyframes jcWheel{0%{transform:translateY(0);opacity:1}70%{transform:translateY(12px);opacity:0}100%{transform:translateY(0);opacity:0}}
+@keyframes jcHand{0%{transform:translateY(0);opacity:0}15%{opacity:1}70%{transform:translateY(-56px);opacity:1}100%{transform:translateY(-70px);opacity:0}}
+@keyframes jcChev{0%,100%{opacity:0}40%{opacity:1}70%{opacity:0}}
+
+/* go-to-batch sheet */
+#jnv-batches .sheet{position:absolute;inset:0;z-index:60;visibility:hidden;pointer-events:none}
+#jnv-batches .sheet.open{visibility:visible;pointer-events:auto}
+#jnv-batches .scrim{position:absolute;inset:0;background:rgba(3,8,20,.62);opacity:0;transition:opacity .3s}
+#jnv-batches .sheet.open .scrim{opacity:1}
+#jnv-batches .panel{position:absolute;left:0;right:0;bottom:0;max-height:82%;display:flex;flex-direction:column;background:#0f2a5c;
+  border-radius:24px 24px 0 0;border-top:1px solid rgba(230,184,74,.55);padding:16px;
+  transform:translateY(100%);transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+#jnv-batches .sheet.open .panel{transform:none}
+#jnv-batches .panel .top{display:flex;align-items:center;justify-content:space-between}
+#jnv-batches .panel .top b{font:700 18px Quicksand,Poppins,sans-serif}
+#jnv-batches .panel .x{width:40px;height:40px;border-radius:50%;font-size:26px;line-height:1;color:var(--ink-2)}
+#jnv-batches .list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;overflow-y:auto;margin-top:10px;overscroll-behavior:contain}
+#jnv-batches .list button{display:block;width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(246,243,238,.14);color:var(--ink)}
+#jnv-batches .list button b{display:block;font:700 22px/1.1 Quicksand,Poppins,sans-serif}
+#jnv-batches .list button span{font-size:12px;color:var(--ink-2)}
+#jnv-batches .list button.now{border-color:var(--gold);background:rgba(230,184,74,.15)}
+
+@media (prefers-reduced-motion:reduce){
+  #jnv-batches .solo{transition:none;opacity:1;transform:none;filter:none}
+  #jnv-batches .card{transform:none!important}
+  #jnv-batches .panel,#jnv-batches .scrim{transition:none}
+  #jnv-batches .coach{display:none}
+}
+/* the old cover-grid cards are no longer used */
+
+/* ---------- Visit Alumni Wall banner ---------- */
+.wall-banner{display:flex;align-items:center;gap:14px;max-width:680px;margin:0 auto 18px;padding:16px;border:1px solid var(--jb-gold);border-radius:14px;background:linear-gradient(135deg,var(--jb-surface2),var(--jb-surface));text-decoration:none;color:var(--jb-text)!important;-webkit-tap-highlight-color:transparent}
+.wall-banner:hover{border-color:var(--jb-accent)}
+.wall-banner:focus-visible{outline:2px solid var(--jb-accent);outline-offset:2px}
+.wb-ico{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--jb-gold);color:var(--jb-gold-ink)}
+.wb-txt{flex:1;min-width:0;display:block}
+.wb-txt b{display:block;margin:0 0 3px;font-family:Montserrat,'Source Sans Pro',sans-serif;font-size:17px;font-weight:700;line-height:1.2;color:var(--jb-text)!important}
+.wb-txt span{display:block;font-size:13.5px;line-height:1.45;color:var(--jb-muted)!important}
+.wb-go{flex:none;color:var(--jb-accent)}
+
 .batch{display:block;width:100%;margin:0;overflow:hidden;border:1px solid var(--jb-line);border-radius:12px;background:var(--jb-surface);text-decoration:none}
 .batch:hover{border-color:var(--jb-accent)}
 .coverb{display:block;width:100%;aspect-ratio:4/3;height:auto;object-fit:cover;margin:0}

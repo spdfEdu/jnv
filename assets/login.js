@@ -373,7 +373,7 @@
     var fileInput = h("input", { type: "file", accept: "image/*", class: "jl-file", id: "jl-file", onchange: onPhoto });
     var head = h("div", { class: "jl-head" },
       h("div", { class: "jl-ph" }, avatar(v, m),
-        editing && !admin ? h("label", { class: "jl-btn jl-small", for: "jl-file", text: "Change photo" }) : null, editing && !admin ? fileInput : null),
+        editing ? h("label", { class: "jl-btn jl-small", for: "jl-file", text: "Change photo" }) : null, editing ? fileInput : null),
       h("div", { class: "jl-who" },
         h("h2", { text: v.Name || user.name || "Welcome" }),
         h("p", { class: "jl-muted", text: v.Batch ? "Batch " + v.Batch : "No entry yet" }),
@@ -851,7 +851,7 @@
           state.photoUrl = URL.createObjectURL(blob);
           var img = root.querySelector(".jl-photo");
           if (img) { img.classList.remove("jl-nophoto"); img.src = state.photoUrl; }
-          if (note) { note.textContent = "Photo ready (" + Math.round(blob.size / 1024) + " KB). Press Save changes."; }
+          if (note) { note.textContent = "Photo ready (" + Math.round(blob.size / 1024) + " KB). Press " + (state.target ? "Save" : "Save changes") + "."; }
         });
       });
     }).catch(function (err) { if (note) { note.textContent = err.message; note.className = "jl-msg jl-bad"; } });
@@ -878,6 +878,8 @@
       var rip = String(form.elements.rip.value || "").trim();
       if (rip) data.rip = rip;
       return api("/api/admin/" + state.target.id, { method: "PUT", json: { email: String(form.elements.__email.value || "").trim(), data: data } }).then(function () {
+        if (state.photoBlob) return api("/api/admin/" + state.target.id + "/photo", { method: "POST", blob: state.photoBlob }).catch(function (e) { throw new Error("The details were saved, but the photo was not: " + e.message); });
+      }).then(function () {
         state.busy = false; state.dirty = false; state.editing = false; state.afterSave = null;
         say("Saved.");
         setTimeout(function () { location.href = ADMIN_URL; }, 400);

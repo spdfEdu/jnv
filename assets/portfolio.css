@@ -462,3 +462,9 @@ button.act{font-family:inherit;cursor:pointer;-webkit-appearance:none;appearance
 .hero-ph .coverP{box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .hero .hero-name{min-height:0;margin:8px 0 0!important;padding:0!important;font-size:26px;line-height:1.15}
 .hero .hero-sub{margin:0!important}
+/* admins only: the sign-in Gmail at the bottom of the Connect card */
+.adm-mail{margin:14px 15px 0;padding:12px 0 0;border-top:1px dashed var(--jb-line);font-size:13px;position:relative}
+.adm-tag{position:absolute;top:-9px;right:0;padding:0 8px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--jb-gold-ink,#3A2A05);background:var(--jb-gold,#E6B84A);border-radius:9px}
+.adm-row{display:flex;flex-wrap:wrap;gap:2px 10px;padding:3px 0}
+.adm-row span{min-width:104px;color:var(--jb-muted)}
+.adm-row b{color:var(--jb-text);font-weight:600;overflow-wrap:anywhere;-webkit-user-select:all;user-select:all}

@@ -175,7 +175,8 @@ function newest(a, b) { return yearOf(b) - yearOf(a); }
 function dobShow(d) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || "");
   if (!m) return esc(d);
-  return Number(m[3]) + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(m[2]) - 1] + " " + m[1];
+  // the public copy has no year (0000): show the day and month only
+  return Number(m[3]) + " " + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(m[2]) - 1] + (m[1] === "0000" ? "" : " " + m[1]);
 }
 function card(title, inner) { return inner ? `<div class="card"><h3>${title}</h3><div class="cb">${inner}</div></div>` : ""; }
 
@@ -489,13 +490,22 @@ function socialUrl(base, v) {
   if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+\//i.test(v)) return "https://" + v;
   return base + v.replace(/^@/, "");
 }
+// admins only: the Gmail used to sign in (the server sends LoginEmail to admins only, so nobody else gets it)
+function adminMailBox(ele) {
+  if (ele.LoginEmail === undefined) return "";
+  var login = String(ele.LoginEmail || ""), contact = ele.EmailId ? mailOf(ele.EmailId) : "";
+  var rows = `<div class="adm-row"><span>Sign-in Gmail</span><b>${login ? esc(login) : "Not linked yet"}</b></div>`;
+  if (contact && contact.toLowerCase() !== login.toLowerCase()) rows += `<div class="adm-row"><span>Contact email</span><b>${esc(contact)}</b></div>`;
+  return `<div class="adm-mail"><i class="adm-tag">Admin only</i>${rows}</div>`;
+}
 function socialCard(ele) {
   var nets = [["fb","Facebook","svgFb","https://facebook.com/"],["insta","Instagram","svgInsta","https://instagram.com/"],["linkedin","LinkedIn","svgIn","https://linkedin.com/in/"],["twitter","X","svgX","https://x.com/"],["youtube","YouTube","svgYt","https://youtube.com/@"]];
   var mail = ele.EmailId ? `<a class="soc" href="mailto:${esc(mailOf(ele.EmailId))}"><i class="ico svgMail"></i>Email</a>` : "";
   var out = mail + nets.filter(function(n) { return ele[n[0]]; }).map(function(n) {
     return `<a class="soc" href="${esc(socialUrl(n[3], ele[n[0]]))}" target="_blank" rel="noopener"><i class="ico ${n[2]}"></i>${n[1]}</a>`;
   }).join("");
-  return out ? `<div class="card"><h3>Connect</h3><div class="cb socs">${out}</div></div>` : "";
+  var adm = adminMailBox(ele);
+  return out || adm ? `<div class="card"><h3>Connect</h3>${out ? `<div class="cb socs">${out}</div>` : ""}${adm}</div>` : "";
 }
 
 function phnDiv(a) {

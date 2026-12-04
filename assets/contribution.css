@@ -1,0 +1,64 @@
+/* JNV MSD alumni donations: the member form (#jnv-donate) and the admin page (#jnv-donations).
+   Everything is inside .jd, so the blog theme cannot change it. Inputs are 16px (no zoom on phones), buttons are at least 44px high. */
+.jd { --jd-ink: #211d1a; --jd-mut: #776e66; --jd-line: #e8e1d9; --jd-card: #fff; --jd-bg: #f5f3ef; --jd-pri: #30261f; --jd-ok: #19744a; --jd-bad: #b52f24;
+  box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: 20px; background: var(--jd-bg); color: var(--jd-ink); border-radius: 18px;
+  font: 400 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; }
+.jd *, .jd *::before, .jd *::after { box-sizing: border-box; }
+.jd a { color: #7a5a3a; }
+.jd-narrow { max-width: 680px; }
+.jd-hidden { display: none !important; }
+.jd-eyebrow { font-size: 12px; letter-spacing: .13em; text-transform: uppercase; color: #927b68; font-weight: 800; }
+.jd h1 { font-size: clamp(26px, 5vw, 38px); line-height: 1.1; margin: 6px 0 8px; color: var(--jd-ink); letter-spacing: -.02em; }
+.jd h2 { font-size: 18px; margin: 0 0 14px; color: var(--jd-ink); }
+.jd p { margin: 0 0 10px; }
+.jd-sub { color: var(--jd-mut); margin: 0; }
+.jd-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+.jd-panel, .jd-stat { background: var(--jd-card); border: 1px solid var(--jd-line); border-radius: 16px; padding: 18px; box-shadow: 0 8px 28px #30201008; }
+.jd-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.jd-stat small { display: block; color: #81776e; margin-bottom: 6px; }
+.jd-stat strong { font-size: 22px; }
+.jd-grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+.jd-field { margin-bottom: 12px; }
+.jd-field label { display: block; font-size: 12px; font-weight: 700; color: #655b52; margin-bottom: 6px; }
+.jd-field input, .jd-field select, .jd-search { width: 100%; border: 1px solid #ded6ce; border-radius: 9px; padding: 11px 12px; min-height: 44px; background: #fff; font: inherit; font-size: 16px; color: var(--jd-ink); outline: none; }
+.jd-field input:focus, .jd-field select:focus, .jd-search:focus { border-color: #967456; box-shadow: 0 0 0 3px #96745620; }
+.jd-field input:disabled { background: #f3efe9; color: #8b7d70; }
+.jd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.jd-btn { min-height: 44px; border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 750; cursor: pointer; background: #eee8e1; color: var(--jd-pri); }
+.jd-btn.jd-pri { background: var(--jd-pri); color: #fff; }
+.jd-btn.jd-danger { background: #fae8e5; color: #a33326; }
+.jd-btn.jd-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.jd-btn:disabled { opacity: .5; cursor: not-allowed; }
+.jd-full { width: 100%; }
+.jd-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.jd-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.jd-tab { min-height: 44px; padding: 0 18px; border: 1px solid var(--jd-line); border-radius: 22px; background: #fff; font: inherit; font-weight: 750; cursor: pointer; color: var(--jd-ink); }
+.jd-tab[aria-selected="true"] { background: var(--jd-pri); border-color: var(--jd-pri); color: #fff; }
+.jd-toolbar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 12px; }
+.jd-toolbar .jd-search { max-width: 260px; }
+.jd-tablewrap { overflow: auto; }
+.jd table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.jd table, .jd th, .jd td { overflow-wrap: break-word; } /* break a word only when it cannot fit (the page default would also break emails in the middle) */
+.jd th, .jd td { text-align: left; padding: 11px 10px; border-bottom: 1px solid #eee8e1; font-size: 13px; vertical-align: top; }
+.jd th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #8b7d70; background: #fbfaf8; }
+.jd td.jd-num, .jd th.jd-num { text-align: right; white-space: nowrap; }
+.jd-muted { color: #897f76; }
+.jd-pill { display: inline-block; padding: 3px 9px; border-radius: 99px; background: #f1ece6; font-size: 11px; font-weight: 750; }
+.jd-income { color: #19744a; background: #e8f5ed; }
+.jd-expense { color: #ad4737; background: #fbece8; }
+.jd-notice { margin: 12px 0 0; padding: 11px 13px; border-radius: 10px; background: #f4eee6; color: #5e4b39; font-size: 13px; }
+.jd-status { font-size: 13px; margin: 10px 0 0; min-height: 18px; }
+.jd-error { color: var(--jd-bad); }
+.jd-success { color: var(--jd-ok); }
+.jd-center { text-align: center; }
+.jd-profile { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; }
+.jd-pi { padding: 12px 14px; background: #f8f6f3; border: 1px solid #eee8e1; border-radius: 12px; min-width: 0; }
+.jd-pi small { display: block; color: #897d71; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 750; margin-bottom: 4px; }
+.jd-pi strong { font-size: 14px; }
+.jd-amount { position: relative; }
+.jd-amount span { position: absolute; left: 14px; top: 11px; color: #6c5b4a; font-weight: 750; }
+.jd-amount input { padding-left: 32px; }
+.jd-hint { font-size: 12px; color: #897e74; margin-top: 6px; line-height: 1.5; }
+@media (max-width: 850px) { .jd { padding: 14px; } .jd-grid { grid-template-columns: 1fr; } .jd-stats { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .jd-row, .jd-profile { grid-template-columns: 1fr; } .jd-stats { grid-template-columns: 1fr; } }
+@media print { .jd { background: #fff; padding: 0; } .jd-noprint, .jd-tabs, .jd-actions, .jd-toolbar .jd-search { display: none !important; } .jd-panel, .jd-stat { box-shadow: none; } }

@@ -94,30 +94,45 @@ html[data-theme="dark"] #jnv-donations{--dn-on:#08101F;--dn-ok:#4cc38a;--dn-gold
 #jnv-donations .dn-two{grid-template-columns:1fr 1fr}
 #jnv-donations .dn-rowacts{flex:0 0 auto}
 #jnv-donations .dn-hero,#jnv-donations .dn-panel{padding:20px}}
-/* Tshirt and Batchwise tables */
-#jnv-donations .dn-vh{margin:2px 0 12px;font-size:24px;line-height:1.2;font-weight:800;color:var(--dn-text)}
-#jnv-donations .dn-sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:8px;margin:0 0 12px}
-#jnv-donations .dn-sz{padding:8px 4px;border:1px solid var(--dn-line);border-radius:12px;background:var(--dn-bg);text-align:center}
-#jnv-donations .dn-sz b{display:block;font-size:20px;line-height:1.2;color:var(--dn-text)}
-#jnv-donations .dn-sz span{font-size:12px;color:var(--dn-muted)}
-#jnv-donations .dn-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 6px}
-#jnv-donations .dn-tbl{width:100%;min-width:540px;border-collapse:collapse;font-size:14px;color:var(--dn-text)}
-#jnv-donations .dn-tbl th{padding:8px 8px;border-bottom:2px solid var(--dn-line);text-align:left;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--dn-muted);white-space:nowrap;background:none}
-#jnv-donations .dn-tbl td{padding:9px 8px;border-bottom:1px solid var(--dn-line);vertical-align:middle;color:var(--dn-text);background:none}
-#jnv-donations .dn-tbl .dn-n{font-weight:700;min-width:120px}
-#jnv-donations .dn-tbl .dn-num{text-align:right;white-space:nowrap}
-#jnv-donations .dn-tbl .dn-yes{font-weight:800;color:var(--dn-ok)}
-#jnv-donations .dn-tbl a.dn-tel{color:var(--dn-accent);text-decoration:none;white-space:nowrap}
-#jnv-donations .dn-tbl .dn-cell{min-height:38px;padding:0 6px;font-size:16px}
-#jnv-donations .dn-tbl .dn-two-btn{white-space:nowrap}
-#jnv-donations .dn-tbl .dn-two-btn .dn-btn{margin-right:6px}
-#jnv-donations .dn-tbl .dn-editing td{background:var(--dn-bg2)}
-@media print{#jnv-donations,html[data-theme="dark"] #jnv-donations{--dn-text:#000;--dn-muted:#333;--dn-line:#999;--dn-goldt:#000;--dn-ok:#000;--dn-bg:#fff;--dn-bg2:#fff;--dn-accent:#000}
-#jnv-donations .dn-tw{overflow:visible}
-#jnv-donations .dn-tbl{min-width:0;font-size:11px}
-#jnv-donations .dn-tbl th,#jnv-donations .dn-tbl td{padding:4px 5px;border:1px solid #999}
-#jnv-donations .dn-tbl tr{page-break-inside:avoid}
-#jnv-donations .dn-tbl thead{display:table-header-group}
-#jnv-donations .dn-sz{border-color:#999}
-#jnv-donations .dn-adds,#jnv-donations .dn-tabs,#jnv-donations .dn-tools,#jnv-donations .dn-rowacts,#jnv-donations .dn-find,#jnv-donations .dn-noprint{display:none!important}
+/* T-shirt and Batchwise tabs: summary tiles and the printable tables */
+#jnv-donations .dn-hero2{margin:0 0 12px;padding:16px;border:1px solid var(--dn-line);border-radius:14px;background:linear-gradient(160deg,var(--dn-bg2),var(--dn-bg))}
+#jnv-donations .dn-total{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+#jnv-donations .dn-total b{font-size:30px;line-height:1.1;font-weight:800;color:var(--dn-goldt)}
+#jnv-donations .dn-total span{font-size:14px;color:var(--dn-muted)}
+#jnv-donations .dn-sub{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--dn-muted)}
+#jnv-donations .dn-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:0 0 8px}
+#jnv-donations .dn-tile{display:flex;flex-direction:column;padding:9px 10px;border:1px solid var(--dn-line);border-radius:12px;background:var(--dn-bg)}
+#jnv-donations .dn-tile b{font-size:17px;line-height:1.25;font-weight:800;color:var(--dn-text);overflow-wrap:anywhere}
+#jnv-donations .dn-tile span{font-size:12px;color:var(--dn-muted)}
+#jnv-donations .dn-tile.dn-zero b{color:var(--dn-muted);font-weight:600}
+#jnv-donations .dn-tw{margin:8px 0 0;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--dn-line);border-radius:12px;background:var(--dn-bg)}
+#jnv-donations .dn-tbl{width:100%;min-width:500px;border-collapse:collapse;font-size:14px}
+#jnv-donations .dn-tbl th{padding:9px 10px;border-bottom:1px solid var(--dn-line);background:var(--dn-bg2);color:var(--dn-muted);font-size:11px;font-weight:700;letter-spacing:.05em;text-align:left;text-transform:uppercase;white-space:nowrap}
+#jnv-donations .dn-tbl td{padding:9px 10px;border-bottom:1px solid var(--dn-line);vertical-align:middle;color:var(--dn-text);background:none}
+#jnv-donations .dn-tbl tr:last-child td{border-bottom:0}
+#jnv-donations .dn-tbl .dn-nw{white-space:nowrap}
+#jnv-donations .dn-tbl .dn-c{text-align:center}
+#jnv-donations .dn-tbl .dn-r{text-align:right;white-space:nowrap}
+#jnv-donations .dn-tbl strong{font-weight:700;color:var(--dn-text)}
+#jnv-donations .dn-tbl a.dn-call{color:var(--dn-accent);font-weight:600;text-decoration:none}
+#jnv-donations .dn-yes{font-weight:800;color:var(--dn-ok)}
+#jnv-donations .dn-printonly{display:none}
+#jnv-donations .dn-tbl .dn-edit{padding:4px 0;font-size:13px}
+@media (max-width:520px){#jnv-donations .dn-tbl{min-width:0;font-size:12px}
+#jnv-donations .dn-tbl th{padding:8px 3px;font-size:11px;text-transform:none;letter-spacing:0;white-space:normal;vertical-align:bottom}
+#jnv-donations .dn-tbl td{padding:8px 3px}
+#jnv-donations .dn-tbl .dn-edit{font-size:12px}
+#jnv-donations .dn-tw{margin-left:-6px;margin-right:-6px}}
+@media print{#jnv-donations .dn-adds,#jnv-donations .dn-tabs,#jnv-donations .dn-tools,#jnv-donations .dn-rowacts,#jnv-donations .dn-find,#jnv-donations .dn-noprint{display:none!important}
 #jnv-donations .dn-hero,#jnv-donations .dn-panel{border:0;background:#fff}}
+@media print{#jnv-donations{--dn-text:#000;--dn-muted:#333;--dn-line:#999;--dn-bg:#fff;--dn-bg2:#fff;--dn-goldt:#000;--dn-ok:#000;--dn-accent:#000;max-width:none;color:#000}
+#jnv-donations.dn-pt .dn-hero,#jnv-donations.dn-pt .dn-entry,#jnv-donations .dn-sec{display:none!important}
+#jnv-donations .dn-printonly{display:block;margin:0 0 8px;font-size:13px;color:#000}
+#jnv-donations .dn-hero2{background:#fff;border:1px solid #999}
+#jnv-donations .dn-tw{overflow:visible;border:0}
+#jnv-donations .dn-tbl{min-width:0;font-size:12px}
+#jnv-donations .dn-tbl th{background:#eee;color:#000}
+#jnv-donations .dn-tbl tr{break-inside:avoid}
+#jnv-donations .dn-tbl td,#jnv-donations .dn-tbl th{border-bottom:1px solid #999}
+#jnv-donations .dn-tbl a.dn-call{color:#000}
+#jnv-donations .dn-yes{color:#000}}

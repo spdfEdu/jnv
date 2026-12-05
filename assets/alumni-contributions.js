@@ -14,10 +14,18 @@
   var PRICE = { tshirt: 350, breakfast: 60 };
   /* ====================================================================================================== */
 
+  /* ======================================================================================================
+     T-SHIRT "PAID" RULE (used by the T-shirt tab). A person shows "Yes" when their contribution is at least the minimum for their batch:
+       batch 2024 or newer  -> recentMin (Rs 350)      batch 2023 or older -> olderMin (Rs 500)
+     Below that the box stays blank. An admin or core member can also mark someone as paid by hand (Edit). Change the numbers here. */
+  var TSHIRT_PAID = { recentFrom: 2024, recentMin: 350, olderMin: 500 };
+  var FIRST_BATCH = 2010; // batch 1 passed Class XII in 2010 (so 2018 is the 9th batch): used for labels like "9th-2018"
+  /* ====================================================================================================== */
+
   var SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
   var PAGE = 50; // rows shown at a time in a list
   var Auth = null;
-  var st = { isAdmin: false, tab: "fund", donations: [], meet: [], meetErr: false, editKey: "", totals: {}, fund: { totalFund: 0, totalExpenses: 0, remainingFund: 0, contributors: 0, transactions: [] }, audit: [], form: null, flash: "", q: "", showN: PAGE };
+  var st = { isAdmin: false, tab: "fund", donations: [], totals: {}, fund: { totalFund: 0, totalExpenses: 0, remainingFund: 0, contributors: 0, transactions: [] }, audit: [], form: null, flash: "", q: "", showN: PAGE, meet: null, meetErr: "" };
   var box = {}; // the four parts of the page
 
   /* ---------- small helpers ---------- */
@@ -47,7 +55,7 @@
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); }
   var inr = null;
   function money(n) {
-    try { inr = inr || new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }); return inr.format(Number(n || 0)); } catch (e) { return "\u20b9" + Number(n || 0).toFixed(2); }
+    try { inr = inr || new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 }); return inr.format(Number(n || 0)); } catch (e) { return "\u20b9" + Number(n || 0).toFixed(2); }
   }
   function today() { var d = new Date(), p = function (x) { return (x < 10 ? "0" : "") + x; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
   function when(ts) { try { return new Date(ts * 1000).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return String(ts); } }
@@ -106,15 +114,17 @@
     }, function (e) { note("Could not load", e.message, false, function () { start(user); }); });
   }
   function refresh() {
-    return Promise.all([api("/api/admin/fund"), api("/api/admin/fund/audit"), api("/api/admin/donations"), api("/api/meet/responses").then(null, function () { return null; })]).then(function (r) {
+    return Promise.all([api("/api/admin/fund"), api("/api/admin/fund/audit"), api("/api/admin/donations")]).then(function (r) {
       st.fund = r[0]; st.audit = r[1].entries || []; st.donations = r[2].donations || []; st.totals = r[2].totals || {};
-      st.meet = r[3] ? (r[3].responses || []) : []; st.meetErr = !r[3];
     });
   }
-  function reload() { return refresh().then(function () { drawHero(); drawView(); }, function (e) { st.flash = e.message; drawEntry(); }); }
+  function reload() {
+    return refresh().then(function () { return st.meet ? loadMeet(true).catch(function () {}) : null; })
+      .then(function () { drawHero(); drawView(); }, function (e) { st.flash = e.message; drawEntry(); });
+  }
   function build() { // the four parts are made once; each is drawn again only when its data changes
     clear(root);
-    box = { hero: h("section", { class: "dn-hero" }), entry: h("section"), tabs: h("div"), view: h("section", { class: "dn-panel" }) };
+    box = { hero: h("section", { class: "dn-hero" }), entry: h("section", { class: "dn-entry" }), tabs: h("div"), view: h("section", { class: "dn-panel" }) };
     root.appendChild(box.hero); root.appendChild(box.entry); root.appendChild(box.tabs); root.appendChild(box.view);
     drawHero(); drawEntry(); drawTabs(); drawView();
   }
@@ -149,6 +159,7 @@
     if (st.flash && !st.form) { add(box.entry, h("div", { class: "dn-flash", role: "status", text: st.flash })); st.flash = ""; }
     if (k === "contribution") add(box.entry, contributionForm(st.form.edit));
     if (k === "expense") add(box.entry, expenseForm(st.form.edit));
+    if (k === "tshirt") add(box.entry, tshirtForm(st.form.edit));
   }
   function findDonation(id) { for (var i = 0; i < st.donations.length; i++) if (st.donations[i].id === id) return st.donations[i]; return null; }
 
@@ -284,16 +295,18 @@
   }
 
   /* ---------- 3. the views: Fund (all) | Donations | Expenses | Audit ---------- */
-  var TABS = [["fund", "Fund (all)"], ["donations", "Contributions"], ["batchwise", "Batchwise"], ["tshirt", "Tshirt"], ["expenses", "Expenses"], ["audit", "Audit"]];
+  var TABS = [["fund", "Fund (all)"], ["donations", "Contributions"], ["expenses", "Expenses"], ["tshirt", "T-shirt"], ["batch", "Batchwise"], ["audit", "Audit"]];
+  var PRINT_TABS = { tshirt: 1, batch: 1 }; // when these are printed, the money summary and the entry buttons are left out of the paper
   function drawTabs() {
     clear(box.tabs);
+    root.classList.toggle("dn-pt", !!PRINT_TABS[st.tab]);
     var t = h("div", { class: "dn-tabs", role: "tablist" });
-    TABS.forEach(function (x) { t.appendChild(h("button", { class: "dn-tab", type: "button", role: "tab", "aria-selected": st.tab === x[0] ? "true" : "false", text: x[1], onclick: function () { st.tab = x[0]; st.q = ""; st.showN = PAGE; st.editKey = ""; drawTabs(); drawView(); } })); });
+    TABS.forEach(function (x) { t.appendChild(h("button", { class: "dn-tab", type: "button", role: "tab", "aria-selected": st.tab === x[0] ? "true" : "false", text: x[1], onclick: function () { st.tab = x[0]; st.q = ""; st.showN = PAGE; drawTabs(); drawView(); } })); });
     add(box.tabs, h("div", { class: "dn-sec", text: "See" }), t);
   }
   function drawView() {
     clear(box.view);
-    add(box.view, st.tab === "donations" ? donationsView() : st.tab === "batchwise" ? batchView() : st.tab === "tshirt" ? tshirtView() : st.tab === "expenses" ? ledgerView(true) : st.tab === "audit" ? auditView() : ledgerView(false));
+    add(box.view, st.tab === "donations" ? donationsView() : st.tab === "expenses" ? ledgerView(true) : st.tab === "tshirt" ? tshirtView() : st.tab === "batch" ? batchView() : st.tab === "audit" ? auditView() : ledgerView(false));
   }
   function tools(placeholder, onType, csvFn) { // a search box, CSV and Print
     var s = h("input", { class: "dn-in", type: "search", placeholder: placeholder, value: st.q, "aria-label": placeholder });
@@ -379,157 +392,153 @@
     return wrap;
   }
 
-
-  /* ---------- Batchwise and Tshirt: one combined list of people ----------
-     The people are the Alumni Meet 2026 responses (meet2026) joined with the donor records (alumni_donations). Someone who is in both
-     (same Gmail, else same phone, else same name and batch) is one line, and the donor record wins because the team has checked it. */
-  var FIRST_BATCH = 2010;                       // the 1st batch passed out in 2010
-  var PAID_MIN = { recent: 350, older: 500 };   // the T-shirt is paid for when the contribution reaches this: batches 2024 and later / 2023 and earlier
-  var RECENT_FROM = 2024;
-  function ord(n) { var v = n % 100; if (v >= 11 && v <= 13) return n + "th"; return n + ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] || "th"); }
-  function batchLabel(b) { b = Number(b) || 0; return b >= FIRST_BATCH ? ord(b - FIRST_BATCH + 1) + "-" + b : (b ? String(b) : "\u2014"); }
-  function digits(p) { return String(p || "").replace(/\D/g, "").slice(-10); }
-  function telHref(p) { var s = String(p || "").replace(/[^\d+]/g, ""); return s ? "tel:" + (s.charAt(0) === "+" ? s : s.length === 10 ? "+91" + s : s) : ""; }
-  function sizeOf(t) { t = String(t || "").trim().toUpperCase(); return SIZES.indexOf(t) >= 0 ? t : ""; }
-  function byBatchName(a, b) { // older batch first, then A to Z; no batch goes last
-    var x = a.batch || 9999, y = b.batch || 9999;
-    return x !== y ? x - y : String(a.name).localeCompare(String(b.name), "en", { sensitivity: "base" });
+  /* ---------- shared by the T-shirt and Batchwise tabs ---------- */
+  function ord(n) { var s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
+  function batchLabel(y) { y = Number(y); return !y ? "Other" : y < FIRST_BATCH ? String(y) : ord(y - FIRST_BATCH + 1) + "-" + y; } // 2010 -> "1st-2010"
+  function byBatchName(a, b) { // oldest batch first, then A to Z inside a batch; no batch goes last
+    var x = Number(a.batch) || 9999, y = Number(b.batch) || 9999;
+    return x !== y ? x - y : String(a.name).toLowerCase().localeCompare(String(b.name).toLowerCase());
   }
-  function sumRow(label, value, sub, cls) { return h("tr", { class: cls || "" }, h("th", { scope: "row" }, label, sub ? h("small", { text: sub }) : null), h("td", { text: value })); }
-
-  function people() {
-    var list = [], byMail = {}, byPhone = {}, byName = {}, n = 0;
-    function nk(name, batch) { return String(name || "").toLowerCase().replace(/\s+/g, " ").trim() + "|" + (Number(batch) || 0); }
-    function index(p) { if (p.mail) byMail[p.mail] = p; if (digits(p.phone).length >= 10) byPhone[digits(p.phone)] = p; byName[nk(p.name, p.batch)] = p; }
-    st.meet.forEach(function (r) {
-      var p = { key: "m" + (++n), name: String(r.Name || "").trim(), batch: Number(r.Batch) || 0, phone: String(r.Phone || ""), mail: realMail(String(r.email || "").toLowerCase()), meet: r, don: null };
-      list.push(p); index(p);
-    });
-    st.donations.forEach(function (d) {
-      var mail = realMail(String(d.email || "").toLowerCase()), ph = digits(d.phone), batch = Number(d.batch) || 0;
-      var p = (mail && byMail[mail]) || (ph.length >= 10 && byPhone[ph]) || byName[nk(d.name, batch)] || null;
-      if (p && p.don) p = null;                  // that person already has a donor record: this is someone else
-      if (!p) { p = { key: "d" + (++n), meet: null, don: null }; list.push(p); }
-      p.don = d; p.name = d.name; p.batch = batch; p.phone = d.phone || p.phone || ""; p.mail = mail || p.mail || "";
-      index(p);
-    });
-    list.forEach(function (p) {
-      var d = p.don, m = p.meet;
-      p.coming = d ? d.attending_alumni === "Yes" : !!m && m.Attend === "Yes";
-      p.extra = d ? Number(d.companions || 0) : (m && m.Companions === "Yes" ? Number(m.CompanionCount || 0) : 0);
-      p.amount = d ? Number(d.contribution || 0) : 0;
-      p.wantsT = d ? d.wants_tshirt === "Yes" : !!m && m.Attend === "Yes" && !!sizeOf(m.Tshirt);
-      p.size = d ? sizeOf(d.tshirt_size) : (m ? sizeOf(m.Tshirt) : "");
-      p.delivered = !!d && d.tshirt_delivered === "Yes";
-      p.paid = p.amount >= (p.batch >= RECENT_FROM ? PAID_MIN.recent : PAID_MIN.older);
-      p.inBatchList = !!d || (!!m && m.Attend === "Yes"); // meet2026 "Yes" and everyone in alumni_donations
-    });
-    return list;
+  function norm(s) { return String(s || "").toLowerCase().replace(/[.,'\-]/g, " ").replace(/\s+/g, " ").trim(); }
+  function callLink(phone) { return phone ? h("a", { class: "dn-call", href: "tel:" + String(phone).replace(/[^\d+]/g, ""), text: phone }) : ""; }
+  function dataTable(heads, rows) { // heads: [[label, class], ...]; rows: arrays of text / node / null
+    var tb = h("tbody");
+    rows.forEach(function (r) { var tr = h("tr"); r.forEach(function (c, i) { var td = h("td", { class: heads[i][1] || "" }); addOne(td, c); tr.appendChild(td); }); tb.appendChild(tr); });
+    return h("div", { class: "dn-tw" }, h("table", { class: "dn-tbl" }, h("thead", null, h("tr", null, heads.map(function (x) { return h("th", { scope: "col", class: x[1] || "", text: x[0] }); }))), tb));
   }
-  function missingMeet() { return st.meetErr ? h("p", { class: "dn-hint dn-bad", text: "The Alumni Meet 2026 responses could not be loaded, so only the donor records are listed." }) : null; }
-  function matches(p, q) { return (p.name + " " + batchLabel(p.batch) + " " + p.batch + " " + p.phone).toLowerCase().indexOf(q) >= 0; }
-  function table(heads, rows) { // a table that scrolls sideways on a phone and prints in full
-    var tr = h("tr");
-    heads.forEach(function (x) { tr.appendChild(h("th", { scope: "col", class: x[1] || "", text: x[0] })); });
-    return h("div", { class: "dn-tw" }, h("table", { class: "dn-tbl" }, h("thead", null, tr), h("tbody", null, rows)));
-  }
+  function stamp() { return h("p", { class: "dn-printonly", text: "JNV Murshidabad \u00b7 Alumni Meet 2026 \u00b7 " + new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) }); }
+  function tile(big, label, cls) { return h("div", { class: "dn-tile " + (cls || "") }, h("b", { text: String(big) }), h("span", { text: label })); }
 
-  // Tshirt: who wants one, which size, paid or not, delivered or not
+  /* ---------- T-shirt tab: who wants a T-shirt, the size, paid and delivered ---------- */
+  function paidAuto(d) { // the contribution reaches the minimum for the batch
+    var b = Number(d.batch) || 0, amt = Number(d.contribution) || 0;
+    if (!b) return false;
+    return amt >= (b >= TSHIRT_PAID.recentFrom ? TSHIRT_PAID.recentMin : TSHIRT_PAID.olderMin);
+  }
+  function paidYes(d) { return paidAuto(d) || d.minimum_amount_paid === "Yes"; }
   function tshirtView() {
-    var wrap = h("div"), hero = h("div", { class: "dn-hero" }), list = h("div"), msg = h("p", { class: "dn-status", role: "status" });
-    function drawHero() {
-      var all = people().filter(function (p) { return p.wantsT; }), count = {}, paid = 0, del = 0, none = 0, cells = h("div", { class: "dn-sizes" });
-      SIZES.forEach(function (s) { count[s] = 0; });
-      all.forEach(function (p) { if (p.size) count[p.size]++; else none++; if (p.paid) paid++; if (p.delivered) del++; });
-      SIZES.forEach(function (s) { cells.appendChild(h("div", { class: "dn-sz" }, h("b", { text: String(count[s]) }), h("span", { text: s }))); });
-      clear(hero);
-      add(hero, h("div", { class: "dn-eyebrow", text: "T-shirts" }), h("h2", { class: "dn-vh", text: all.length + " in total" }), cells,
-        h("table", { class: "dn-sum" }, h("tbody", null,
-          sumRow("Paid", String(paid), "Contribution of " + money(PAID_MIN.recent) + " or more (batch " + RECENT_FROM + " and later), " + money(PAID_MIN.older) + " or more (batch " + (RECENT_FROM - 1) + " and earlier)"),
-          sumRow("Delivered", String(del)), none ? sumRow("Size not chosen", String(none)) : null)));
-    }
-    function rows() { var q = st.q.toLowerCase(); return people().filter(function (p) { return p.wantsT && (matches(p, q) || p.size.toLowerCase() === q); }).sort(byBatchName); }
-    function saveShirt(p, size, delivered, btn) {
-      var d = p.don, body = d
-        ? { name: d.name, batch: d.batch ? String(d.batch) : "", email: realMail(d.email), phone: d.phone || "", contribution: Number(d.contribution || 0), attending_alumni: d.attending_alumni, breakfast: d.breakfast,
-            companions: Number(d.companions || 0), wants_tshirt: "Yes", tshirt_size: size, tshirt_delivered: delivered, member_id: d.member_id || "", minimum_amount_paid: d.minimum_amount_paid }
-        // only in the Alumni Meet 2026 list so far: the size and delivery need a donor record to live in (contribution 0 until they pay)
-        : { name: p.name, batch: p.batch ? String(p.batch) : "", email: p.mail, phone: p.phone, contribution: 0, attending_alumni: "Yes", breakfast: p.meet && p.meet.Breakfast === "Yes" ? "Yes" : "No",
-            companions: p.extra, wants_tshirt: "Yes", tshirt_size: size, tshirt_delivered: delivered, member_id: "" };
-      btn.disabled = true; say(msg, "Saving...");
-      api(d ? "/api/admin/donations/" + d.id : "/api/admin/donations", { method: d ? "PUT" : "POST", json: body }).then(function () {
-        st.editKey = ""; reload();
-      }, function (e) { btn.disabled = false; say(msg, e.message, "bad"); });
-    }
-    function viewRow(p) {
-      return h("tr", null, h("td", { text: batchLabel(p.batch) }), h("td", { class: "dn-n", text: p.name }), h("td", { text: p.phone }), h("td", { text: p.size }),
-        h("td", { class: p.paid ? "dn-yes" : "", text: p.paid ? "Yes" : "" }), h("td", { class: p.delivered ? "dn-yes" : "", text: p.delivered ? "Yes" : "" }),
-        h("td", { class: "dn-noprint" }, h("button", { class: "dn-btn dn-sm", type: "button", text: "Edit", onclick: function () { st.editKey = p.key; say(msg, ""); draw(); } })));
-    }
-    function editRow(p) {
-      var size = h("select", { class: "dn-in dn-cell", "aria-label": "T-shirt size" }), del = h("select", { class: "dn-in dn-cell", "aria-label": "Delivered" });
-      SIZES.forEach(function (s) { size.appendChild(h("option", { value: s, text: s })); });
-      [["", "\u2014"], ["Yes", "Yes"]].forEach(function (o) { del.appendChild(h("option", { value: o[0], text: o[1] })); });
-      size.value = p.size || ""; del.value = p.delivered ? "Yes" : "";
-      var save = h("button", { class: "dn-btn dn-sm dn-pri", type: "button", text: "Save", onclick: function () {
-        if (!size.value) return say(msg, "Choose a size.", "bad");
-        saveShirt(p, size.value, del.value === "Yes" ? "Yes" : "No", save); } });
-      return h("tr", { class: "dn-editing" }, h("td", { text: batchLabel(p.batch) }), h("td", { class: "dn-n", text: p.name }), h("td", { text: p.phone }), h("td", null, size),
-        h("td", { class: p.paid ? "dn-yes" : "", text: p.paid ? "Yes" : "" }), h("td", null, del),
-        h("td", { class: "dn-noprint dn-two-btn" }, save, h("button", { class: "dn-btn dn-sm", type: "button", text: "Cancel", onclick: function () { st.editKey = ""; say(msg, ""); draw(); } })));
+    var wrap = h("div"), holder = h("div");
+    var all = st.donations.filter(function (d) { return d.wants_tshirt === "Yes"; }).sort(byBatchName);
+    var sizes = {}, paid = 0, given = 0;
+    all.forEach(function (d) { var z = d.tshirt_size || "?"; sizes[z] = (sizes[z] || 0) + 1; if (paidYes(d)) paid++; if (d.tshirt_delivered === "Yes") given++; });
+    var order = SIZES.concat(Object.keys(sizes).filter(function (k) { return SIZES.indexOf(k) < 0; }));
+    var grid = h("div", { class: "dn-tiles" });
+    order.forEach(function (z) { grid.appendChild(tile(sizes[z] || 0, z, sizes[z] ? "" : "dn-zero")); });
+    function rows() {
+      var q = st.q.toLowerCase(), list = all.filter(function (d) { return (d.name + " " + d.batch + " " + (d.phone || "") + " " + batchLabel(d.batch)).toLowerCase().indexOf(q) >= 0; });
+      return list;
     }
     function draw() {
-      clear(list);
-      var all = rows();
-      if (!all.length) { list.appendChild(h("p", { class: "dn-empty", text: "No T-shirt requests found." })); return; }
-      list.appendChild(table([["Batch"], ["Name"], ["Phone"], ["Size"], ["Paid"], ["Delivery"], ["", "dn-noprint"]], all.map(function (p) { return p.key === st.editKey ? editRow(p) : viewRow(p); })));
+      clear(holder);
+      var list = rows();
+      if (!list.length) { holder.appendChild(h("p", { class: "dn-empty", text: all.length ? "No one matches." : "No one has asked for a T-shirt yet." })); return; }
+      holder.appendChild(dataTable([["Batch", "dn-nw"], ["Name", ""], ["Phone", "dn-nw"], ["Size", "dn-c"], ["Paid", "dn-c"], ["Delivery", "dn-c"]],
+        list.map(function (d) {
+          return [batchLabel(d.batch), [h("strong", { text: d.name }), h("div", { class: "dn-noprint" }, h("button", { class: "dn-link dn-edit", type: "button", text: "Edit", "aria-label": "Edit the T-shirt of " + d.name, onclick: function () { openForm("tshirt", d); } }))],
+            callLink(d.phone), d.tshirt_size || "", paidYes(d) ? h("span", { class: "dn-yes", text: "Yes" }) : "", d.tshirt_delivered === "Yes" ? h("span", { class: "dn-yes", text: "Yes" }) : ""];
+        })));
     }
-    drawHero();
-    add(wrap, hero, h("div", { class: "dn-head" }, h("h2", { text: "Tshirt" })), missingMeet(),
-      h("p", { class: "dn-hint dn-noprint", text: "Paid is filled in from the contribution. Delivery stays blank until you mark it with Edit." }),
-      tools("Search name, batch, phone or size", draw, function () {
-        var r = [["Batch", "Name", "Phone", "Size", "Paid", "Delivery"]];
-        rows().forEach(function (p) { r.push([batchLabel(p.batch), p.name, p.phone, p.size, p.paid ? "Yes" : "", p.delivered ? "Yes" : ""]); });
-        download("alumni-tshirts-" + today() + ".csv", r); }), msg, list);
+    add(wrap, h("div", { class: "dn-head" }, h("h2", { text: "T-shirts" }), h("strong", { text: all.length + " in all" })), stamp(),
+      h("div", { class: "dn-hero2" }, h("div", { class: "dn-total" }, h("b", { text: String(all.length) }), h("span", { text: "Total T-shirts" })), grid,
+        h("p", { class: "dn-hint", text: "Paid: " + paid + " of " + all.length + " \u00b7 Delivered: " + given + " of " + all.length })),
+      h("p", { class: "dn-hint dn-noprint", text: "Paid shows Yes when the contribution is at least " + money(TSHIRT_PAID.recentMin) + " (batch " + TSHIRT_PAID.recentFrom + " and newer) or " + money(TSHIRT_PAID.olderMin) + " (batch " + (TSHIRT_PAID.recentFrom - 1) + " and older), or when it was marked by hand. Otherwise it stays blank." }),
+      tools("Search name, batch or phone", draw, function () {
+        var r = [["Batch", "Name", "Phone", "Size", "Paid", "Delivery", "Contribution"]];
+        rows().forEach(function (d) { r.push([batchLabel(d.batch), d.name, d.phone || "", d.tshirt_size || "", paidYes(d) ? "Yes" : "", d.tshirt_delivered === "Yes" ? "Yes" : "", Number(d.contribution)]); });
+        download("alumni-tshirts-" + today() + ".csv", r); }), holder);
     draw();
     return wrap;
   }
+  // edit one person's T-shirt: size, paid and delivered (the other details are changed from Contributions)
+  function tshirtForm(d) {
+    var id = ++uid, auto = paidAuto(d), manual = d.minimum_amount_paid === "Yes";
+    var size = h("select", { class: "dn-in", "aria-label": "T-shirt size" }, h("option", { value: "", text: "Select size" }));
+    SIZES.forEach(function (z) { size.appendChild(h("option", { value: z, text: z })); });
+    size.value = d.tshirt_size || "";
+    var paid = yesNo("pd" + id, "Paid?", manual ? "Yes" : "No"), deliv = yesNo("dl" + id, "T-shirt delivered?", d.tshirt_delivered);
+    var min = Number(d.batch) >= TSHIRT_PAID.recentFrom ? TSHIRT_PAID.recentMin : TSHIRT_PAID.olderMin;
+    var paidNote = auto ? "Paid shows Yes automatically: " + money(d.contribution) + " is at least the " + money(min) + " minimum for this batch."
+      : manual ? "Marked as paid by hand." : "Paid stays blank until the contribution reaches " + money(min) + ". You can also mark it as paid here.";
+    var msg = h("p", { class: "dn-status", role: "status" }), save = h("button", { class: "dn-btn dn-pri", type: "submit", text: "Save changes" });
+    var form = h("form", { class: "dn-panel", novalidate: true }, h("h2", { text: "Edit T-shirt" }),
+      h("p", { class: "dn-hint" }, h("strong", { text: d.name }), " \u00b7 " + batchLabel(d.batch) + (d.phone ? " \u00b7 " + d.phone : "") + " \u00b7 contribution " + money(d.contribution)),
+      h("div", { class: "dn-f" }, h("label", { class: "dn-l", text: "T-shirt size" }), size),
+      (auto || manual) ? h("p", { class: "dn-hint", text: paidNote }) : [paid.el, h("p", { class: "dn-hint", text: paidNote })],
+      deliv.el,
+      h("div", { class: "dn-actions" }, save, h("button", { class: "dn-btn", type: "button", text: "Cancel", onclick: function () { st.form = null; drawEntry(); goTo(box.view); } }),
+        h("button", { class: "dn-link", type: "button", text: "Edit the full contribution record", onclick: function () { openForm("contribution", d); } }), msg));
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (!size.value) return say(msg, "Choose a T-shirt size.", "bad");
+      var body = { name: d.name, batch: d.batch ? d.batch : "", email: realMail(d.email), phone: d.phone || "", contribution: Number(d.contribution || 0), attending_alumni: d.attending_alumni,
+        breakfast: d.breakfast, companions: Number(d.companions || 0), wants_tshirt: "Yes", tshirt_size: size.value, tshirt_delivered: deliv.get(),
+        minimum_amount_paid: manual || paid.get() === "Yes" ? "Yes" : "No", member_id: d.member_id || "" };
+      save.disabled = true; say(msg, "Saving...");
+      api("/api/admin/donations/" + d.id, { method: "PUT", json: body }).then(function () {
+        st.flash = "Saved the T-shirt of " + d.name + ".";
+        st.form = null;
+        reload().then(function () { drawEntry(); goTo(box.view); });
+      }, function (e) { save.disabled = false; say(msg, e.message, "bad"); });
+    });
+    return form;
+  }
 
-  // Batchwise: everyone coming (Alumni Meet 2026 "Yes" plus all donors) with what they gave
+  /* ---------- Batchwise tab: everyone coming or contributing, one list, grouped by batch ---------- */
+  function loadMeet(force) { // the Alumni Meet 2026 answers (core members and admins can read them)
+    if (st.meet && !force) return Promise.resolve(st.meet);
+    return api("/api/meet/responses").then(function (r) { st.meet = r.responses || []; st.meetErr = ""; return st.meet; });
+  }
+  // one list: every donor, plus every Alumni Meet 2026 response that says Yes. A person in both is shown once (the donor record wins).
+  function batchRows() {
+    var rows = [], byMail = {}, byName = {};
+    st.donations.forEach(function (d) {
+      var yes = d.attending_alumni === "Yes", r = { batch: Number(d.batch) || 0, name: d.name, phone: d.phone || "", coming: yes, extra: yes ? Number(d.companions || 0) : 0, amount: Number(d.contribution || 0) };
+      rows.push(r); var e = realMail(d.email).toLowerCase(); if (e) byMail[e] = r; byName[r.batch + "|" + norm(r.name)] = r;
+    });
+    (st.meet || []).forEach(function (m) {
+      if (m.Attend !== "Yes") return;
+      var b = Number(m.Batch) || 0, e = realMail(m.email).toLowerCase(), hit = (e && byMail[e]) || byName[b + "|" + norm(m.Name)];
+      if (hit) { if (!hit.phone && m.Phone) hit.phone = String(m.Phone); return; }
+      rows.push({ batch: b, name: m.Name, phone: m.Phone ? String(m.Phone) : "", coming: true, extra: m.Companions === "Yes" ? Number(m.CompanionCount) || 0 : 0, amount: 0 });
+    });
+    return rows.sort(byBatchName);
+  }
+  function comingText(r) { return r.coming ? (r.extra ? "1+" + r.extra : "1") : "No"; }
   function batchView() {
-    var wrap = h("div"), hero = h("div", { class: "dn-hero" }), list = h("div");
-    var all = people().filter(function (p) { return p.inBatchList; }).sort(byBatchName);
-    (function drawHero() {
-      var per = {}, order = [], total = 0, going = 0;
-      all.forEach(function (p) {
-        var k = p.batch || 0;
-        if (!per[k]) { per[k] = { n: 0, amount: 0 }; order.push(k); }
-        per[k].n++; per[k].amount += p.amount; total += p.amount;
-        if (p.coming) going += 1 + p.extra;
-      });
-      order.sort(function (a, b) { return (a || 9999) - (b || 9999); });
-      add(hero, h("div", { class: "dn-eyebrow", text: "Per batch" }), h("h2", { class: "dn-vh", text: "Contribution Amount" }),
-        h("table", { class: "dn-sum" }, h("tbody", null,
-          order.map(function (k) { return sumRow(batchLabel(k), money(per[k].amount), per[k].n + (per[k].n === 1 ? " person" : " people")); }),
-          sumRow("Total contribution", money(total), going + " attending, with the people coming along", "dn-big"))));
-    })();
-    function rows() { var q = st.q.toLowerCase(); return all.filter(function (p) { return matches(p, q); }); }
-    function draw() {
-      clear(list);
-      var r = rows();
-      if (!r.length) { list.appendChild(h("p", { class: "dn-empty", text: "No one found." })); return; }
-      list.appendChild(table([["Batch"], ["Name"], ["Phone"], ["Attending"], ["Contribution", "dn-num"]], r.map(function (p) {
-        var href = telHref(p.phone);
-        return h("tr", null, h("td", { text: batchLabel(p.batch) }), h("td", { class: "dn-n", text: p.name }),
-          h("td", null, href ? h("a", { class: "dn-tel", href: href, text: p.phone }) : p.phone),
-          h("td", { text: p.coming ? (p.extra ? "1+" + p.extra : "1") : "No" }), h("td", { class: "dn-num", text: p.amount > 0 ? money(p.amount) : "" }));
-      })));
+    var wrap = h("div");
+    add(wrap, h("div", { class: "dn-head" }, h("h2", { text: "Batchwise" })));
+    if (!st.meet) {
+      if (st.meetErr) { add(wrap, h("p", { class: "dn-empty dn-bad", text: st.meetErr }), h("div", { class: "dn-center" }, h("button", { class: "dn-btn", type: "button", text: "Try again", onclick: function () { st.meetErr = ""; drawView(); } }))); return wrap; }
+      add(wrap, h("p", { class: "dn-empty", text: "Loading the Alumni Meet 2026 answers..." }));
+      loadMeet().then(function () { if (st.tab === "batch") drawView(); }, function (e) { st.meetErr = e.message; if (st.tab === "batch") drawView(); });
+      return wrap;
     }
-    add(wrap, hero, h("div", { class: "dn-head" }, h("h2", { text: "Batchwise" }), h("strong", { text: all.length + " people" })), missingMeet(),
+    var all = batchRows(), sums = {}, order = [], people = 0, withThem = 0, total = 0;
+    all.forEach(function (r) {
+      if (!(r.batch in sums)) { sums[r.batch] = 0; order.push(r.batch); }
+      sums[r.batch] += r.amount; total += r.amount;
+      if (r.coming) { people += 1 + r.extra; withThem += r.extra; }
+    });
+    var grid = h("div", { class: "dn-tiles" });
+    order.forEach(function (b) { grid.appendChild(tile(money(sums[b]), batchLabel(b), sums[b] ? "" : "dn-zero")); });
+    var holder = h("div");
+    function rows() { var q = st.q.toLowerCase(); return all.filter(function (r) { return (r.name + " " + r.batch + " " + r.phone + " " + batchLabel(r.batch)).toLowerCase().indexOf(q) >= 0; }); }
+    function draw() {
+      clear(holder);
+      var list = rows();
+      if (!list.length) { holder.appendChild(h("p", { class: "dn-empty", text: "No one matches." })); return; }
+      holder.appendChild(dataTable([["Batch", "dn-nw"], ["Name", ""], ["Phone", "dn-nw"], ["Attending", "dn-c"], ["Contribution", "dn-r"]],
+        list.map(function (r) { return [batchLabel(r.batch), h("strong", { text: r.name }), callLink(r.phone), comingText(r), r.amount > 0 ? money(r.amount) : "\u2014"]; })));
+    }
+    add(wrap, stamp(),
+      h("div", { class: "dn-hero2" }, h("div", { class: "dn-total" }, h("b", { text: money(total) }), h("span", { text: "Contribution of all batches" })),
+        h("div", { class: "dn-sub", text: "Per batch contribution" }), grid,
+        h("p", { class: "dn-hint", text: all.length + " people \u00b7 " + people + " coming (" + (people - withThem) + " alumni + " + withThem + " with them)" })),
+      h("p", { class: "dn-hint dn-noprint", text: "Everyone who contributed, plus everyone who said Yes in Alumni Meet 2026. Attending: 1 = alone, 1+2 = with two more people. Tap a phone number to call." }),
       tools("Search name, batch or phone", draw, function () {
-        var out = [["Batch", "Name", "Phone", "Attending", "Contribution"]];
-        rows().forEach(function (p) { out.push([batchLabel(p.batch), p.name, p.phone, p.coming ? (p.extra ? "1+" + p.extra : "1") : "No", p.amount > 0 ? p.amount : ""]); });
-        download("alumni-batchwise-" + today() + ".csv", out); }), list);
+        var r = [["Batch", "Name", "Phone", "Attending", "Contribution"]];
+        rows().forEach(function (x) { r.push([batchLabel(x.batch), x.name, x.phone, comingText(x), Number(x.amount)]); });
+        download("alumni-batchwise-" + today() + ".csv", r); }), holder);
     draw();
     return wrap;
   }

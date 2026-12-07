@@ -19,6 +19,8 @@
        batch 2024 or newer  -> recentMin (Rs 350)      batch 2023 or older -> olderMin (Rs 500)
      Below that the box stays blank. An admin or core member can also mark someone as paid by hand (Edit). Change the numbers here. */
   var TSHIRT_PAID = { recentFrom: 2024, recentMin: 350, olderMin: 500 };
+  /* T-shirt entries added AFTER this moment go in a separate "add-on" table (the main table keeps the earlier ones). India time, 4:00 PM on 8 Nov 2026. */
+  var TSHIRT_ADDON_FROM = "2026-11-08T16:00:00+05:30";
   var FIRST_BATCH = 2010; // batch 1 passed Class XII in 2010 (so 2018 is the 9th batch): used for labels like "9th-2018"
   /* ====================================================================================================== */
 
@@ -424,27 +426,39 @@
     var order = SIZES.concat(Object.keys(sizes).filter(function (k) { return SIZES.indexOf(k) < 0; }));
     var grid = h("div", { class: "dn-tiles" });
     order.forEach(function (z) { grid.appendChild(tile(sizes[z] || 0, z, sizes[z] ? "" : "dn-zero")); });
-    function rows() {
-      var q = st.q.toLowerCase(), list = all.filter(function (d) { return (d.name + " " + d.batch + " " + (d.phone || "") + " " + batchLabel(d.batch)).toLowerCase().indexOf(q) >= 0; });
-      return list;
+    var cut = Date.parse(TSHIRT_ADDON_FROM) / 1000; // records keep the time they were first added (created_at), so editing someone later does not move them
+    function isAddon(d) { return Number(d.created_at) > cut; }
+    function rows(addon) {
+      var q = st.q.toLowerCase();
+      return all.filter(function (d) { return isAddon(d) === addon && (d.name + " " + d.batch + " " + (d.phone || "") + " " + batchLabel(d.batch)).toLowerCase().indexOf(q) >= 0; });
+    }
+    function listTable(list) { // Batch | Name | Size | Paid | Phone | Delivery | Edit
+      return dataTable([["Batch", "dn-nw"], ["Name", ""], ["Size", "dn-c"], ["Paid", "dn-c"], ["Phone", "dn-nw"], ["Delivery", "dn-c"], ["Edit", "dn-noprint dn-c"]],
+        list.map(function (d) {
+          return [batchLabel(d.batch), h("strong", { text: d.name }), d.tshirt_size || "", paidYes(d) ? h("span", { class: "dn-yes", text: "Yes" }) : "", callLink(d.phone),
+            d.tshirt_delivered === "Yes" ? h("span", { class: "dn-yes", text: "Yes" }) : "",
+            h("button", { class: "dn-link dn-edit", type: "button", text: "Edit", "aria-label": "Edit the T-shirt of " + d.name, onclick: function () { openForm("tshirt", d); } })];
+        }));
     }
     function draw() {
       clear(holder);
-      var list = rows();
-      if (!list.length) { holder.appendChild(h("p", { class: "dn-empty", text: all.length ? "No one matches." : "No one has asked for a T-shirt yet." })); return; }
-      holder.appendChild(dataTable([["Batch", "dn-nw"], ["Name", ""], ["Phone", "dn-nw"], ["Size", "dn-c"], ["Paid", "dn-c"], ["Delivery", "dn-c"]],
-        list.map(function (d) {
-          return [batchLabel(d.batch), [h("strong", { text: d.name }), h("div", { class: "dn-noprint" }, h("button", { class: "dn-link dn-edit", type: "button", text: "Edit", "aria-label": "Edit the T-shirt of " + d.name, onclick: function () { openForm("tshirt", d); } }))],
-            callLink(d.phone), d.tshirt_size || "", paidYes(d) ? h("span", { class: "dn-yes", text: "Yes" }) : "", d.tshirt_delivered === "Yes" ? h("span", { class: "dn-yes", text: "Yes" }) : ""];
-        })));
+      var main = rows(false), extra = rows(true), nExtra = all.filter(isAddon).length;
+      if (!all.length) { holder.appendChild(h("p", { class: "dn-empty", text: "No one has asked for a T-shirt yet." })); return; }
+      holder.appendChild(h("div", { class: "dn-tblhead" }, h("h3", { text: "T-shirt list" }), h("span", { text: main.length + (main.length === 1 ? " person" : " people") })));
+      holder.appendChild(main.length ? listTable(main) : h("p", { class: "dn-empty", text: st.q ? "No one matches." : "No entries." }));
+      // the add-on table: only for entries added after the cutoff
+      if (nExtra) {
+        holder.appendChild(h("div", { class: "dn-tblhead dn-addon" }, h("h3", { text: "Add-on list" }), h("span", { text: extra.length + (extra.length === 1 ? " person" : " people") + " \u00b7 added after " + new Date(TSHIRT_ADDON_FROM).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) })));
+        holder.appendChild(extra.length ? listTable(extra) : h("p", { class: "dn-empty", text: "No one matches." }));
+      }
     }
     add(wrap, h("div", { class: "dn-head" }, h("h2", { text: "T-shirts" }), h("strong", { text: all.length + " in all" })), stamp(),
       h("div", { class: "dn-hero2" }, h("div", { class: "dn-total" }, h("b", { text: String(all.length) }), h("span", { text: "Total T-shirts" })), grid,
         h("p", { class: "dn-hint", text: "Paid: " + paid + " of " + all.length + " \u00b7 Delivered: " + given + " of " + all.length })),
       h("p", { class: "dn-hint dn-noprint", text: "Paid shows Yes when the contribution is at least " + money(TSHIRT_PAID.recentMin) + " (batch " + TSHIRT_PAID.recentFrom + " and newer) or " + money(TSHIRT_PAID.olderMin) + " (batch " + (TSHIRT_PAID.recentFrom - 1) + " and older), or when it was marked by hand. Otherwise it stays blank." }),
       tools("Search name, batch or phone", draw, function () {
-        var r = [["Batch", "Name", "Phone", "Size", "Paid", "Delivery", "Contribution"]];
-        rows().forEach(function (d) { r.push([batchLabel(d.batch), d.name, d.phone || "", d.tshirt_size || "", paidYes(d) ? "Yes" : "", d.tshirt_delivered === "Yes" ? "Yes" : "", Number(d.contribution)]); });
+        var r = [["Batch", "Name", "Size", "Paid", "Phone", "Delivery", "Contribution", "List"]];
+        [false, true].forEach(function (addon) { rows(addon).forEach(function (d) { r.push([batchLabel(d.batch), d.name, d.tshirt_size || "", paidYes(d) ? "Yes" : "", d.phone || "", d.tshirt_delivered === "Yes" ? "Yes" : "", Number(d.contribution), addon ? "Add-on" : "Main"]); }); });
         download("alumni-tshirts-" + today() + ".csv", r); }), holder);
     draw();
     return wrap;

@@ -20,7 +20,7 @@
      Below that the box stays blank. An admin or core member can also mark someone as paid by hand (Edit). Change the numbers here. */
   var TSHIRT_PAID = { recentFrom: 2024, recentMin: 350, olderMin: 500 };
   /* T-shirt entries added AFTER this moment go in a separate "add-on" table (the main table keeps the earlier ones). India time, 4:00 PM on 8 Nov 2026. */
-  var TSHIRT_ADDON_FROM = "2026-11-08T16:00:00+05:30";
+  var TSHIRT_ADDON_FROM = "2026-12-08T16:00:00+05:30";
   var FIRST_BATCH = 2010; // batch 1 passed Class XII in 2010 (so 2018 is the 9th batch): used for labels like "9th-2018"
   /* ====================================================================================================== */
 
